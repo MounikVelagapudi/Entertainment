@@ -82,6 +82,14 @@ Append-only. One entry per `/dev-cycle` task, newest at the bottom. Format: `.cl
 - **QA:** n/a
 - **Follow-ups:** once CI has actually run on a GitHub runner, update the "Status" line in Step 12.
 
+## 2026-11-17 — Biometric login gate (:feature:auth)
+- **Branch:** feature/ai-take
+- **Summary:** New `:feature:auth` module that locks the whole app behind a credential-free login screen. Tapping "Log in" checks `BiometricManager.canAuthenticate`, then shows `BiometricPrompt` (BIOMETRIC_STRONG, plus a PIN/pattern fallback on API 30+) with a `CryptoObject` from an auth-gated AES-GCM Keystore key. The first login encrypts a dummy session token (ENROLL). Later logins decrypt it (UNLOCK). A biometric change invalidates the key, which wipes the session and re-enrolls. The in-memory `AppLock` singleton gates `MainActivity` (now a `FragmentActivity`) outside the NavHost, so the app locks again on every cold start, including after process death. The notification permission request and push deep link now wait until unlock.
+- **Files:** `settings.gradle.kts`, `gradle/libs.versions.toml` (biometric 1.1.0, fragment 1.8.8), `app/build.gradle.kts`, `app/.../MainActivity.kt`, `feature/auth/**` (new: domain `AppLock`/`BiometricSessionManager`/`CipherProvider`/`EncryptedTokenStore`/`BiometricAvailability`; data `KeystoreCipherProvider`/`SharedPrefsTokenStore`/`AndroidBiometricCapabilityChecker`/`BiometricPolicy`; `di/AuthModule`; presentation `LoginScreen`/`LoginViewModel`/`BiometricPromptLauncher`/`BiometricPromptResult`), tests under `feature/auth/src/test/` (fakes, `testdata/AuthTestData.kt`, 2 builders, 2 test classes)
+- **Review:** n/a (done directly, not via /dev-cycle). User chose scope/authenticators/CryptoObject/re-lock up front (auth is a sensitive area).
+- **QA:** PASS for auth: 18 new tests (6 session manager with real JVM AES-GCM, 12 ViewModel), `:feature:auth:lintDebug` clean, `:app:assembleDebug` passes. The full `testDebugUnitTest` run still fails at `:app:compileDebugUnitTestKotlin` because of the existing `MediaSource` test-builder gap from 2026-11-12, which this change doesn't touch.
+- **Follow-ups:** verify on an emulator (enroll a fingerprint in Settings, then Extended controls → Fingerprint). On API 24–27 the androidx fingerprint dialog needs an AppCompat theme and the app theme is `android:Theme.Material`, so it is untested there. Exclude `auth_session` prefs from backup (a restored ciphertext can't decrypt; it falls back to reset). Optional re-lock-on-background with a timeout. Keystore work runs on the main thread.
+
 ## 2026-11-18 — CI fix: Ruby version on the GitHub runner
 - **Branch:** feature/ai-take (working tree; needs to land on the PR branch)
 - **Summary:** First PR run failed at `ruby/setup-ruby@v1`: `Unavailable version 3.3.6 for ruby on ubuntu-26.04` (newer runner images only ship the latest patch per series). Workflow now passes `ruby-version: '3.3'` instead of reading `.ruby-version`; local stays on 3.3.6.
@@ -89,6 +97,44 @@ Append-only. One entry per `/dev-cycle` task, newest at the bottom. Format: `.cl
 - **Review:** n/a (one-line config)
 - **QA:** not run locally; verify on the PR re-run
 - **Follow-ups:** commit + push to the PR branch and confirm the `test` check goes green.
+
+## 2026-11-21 — Biometric login becomes opt-in (offer screen, enrollment round trip, Profile toggle)
+- **Branch:** feature/ai-take
+- **Summary:** Reworked the 11-17 gate so it works the way most apps do. Biometrics is now an optional shortcut, not the only way in. Login is a dummy "Continue" sign-in (`SignInService`, standing in for a password/OTP login). After sign-in, a one-time "Log in faster next time" offer shows Enable / Not now. If no biometric is enrolled, it shows **Set up** instead, which opens the system enrollment wizard (`ACTION_BIOMETRIC_ENROLL`, or `ACTION_FINGERPRINT_ENROLL` on API 28–29) through an activity-result launcher. On return the app checks again and goes straight to the enable prompt. Enabling encrypts the *signed-in* token with the Keystore key. Once enabled, a cold start shows the unlock prompt automatically, with "Sign in another way" as the fallback. A changed biometric (key invalidated) turns the feature off and brings the offer back. Profile has a "Biometric login" switch: off deletes the key and token and stops the offer; on runs the same enable/enroll flow. Availability now checks `BIOMETRIC_STRONG` alone, so a PIN-only device counts as "not enrolled". The prompt still allows a PIN fallback on API 30+.
+- **Files:** `feature/auth/**` (domain: `BiometricSessionManager` split into enable/unlock/disable, `BiometricOfferStore`, `SignInService`; data: `SharedPrefsBiometricOfferStore`, `DemoSignInService`, `BiometricPolicy`; presentation: `LoginViewModel`/`LoginScreen` (two steps), `BiometricSettingViewModel`/`BiometricLoginSetting`, `BiometricHost` (prompt effect + enrollment launcher), `AuthNotice`, `PromptRequest`; strings), `feature/tabs/profile/build.gradle.kts`, `ProfileScreen.kt`, tests under `feature/auth/src/test/`
+- **Review:** n/a (done directly). Flow, auto-prompt and Profile toggle confirmed by the user up front (auth = sensitive).
+- **QA:** PASS for auth: 35 tests (9 session manager, 20 login VM, 6 setting VM), `:feature:auth:lintDebug` clean, `:app:assembleDebug` passes. The full `testDebugUnitTest` run is still blocked by the existing `:app` `MediaSource` test gap.
+- **Follow-ups:** "Sign in another way" while biometrics is on issues a new token but leaves the old encrypted one in place (a real app would re-wrap the refreshed token). Exclude `auth_session` from backup. Check the enrollment round trip on an emulator and a real device. Note the API 24–27 AppCompat-theme caveat from 11-17.
+
+## 2026-11-21 — Biometric screens redesigned + interview prep doc
+- **Branch:** feature/ai-take
+- **Summary:** Restyled the auth screens after user feedback ("no icon", plain palette, poor dark theme). Followed the ii-mobile `layout_biometric_auth_bottom_sheet.xml` pattern: the offer is now a `ModalBottomSheet` with an 80dp fingerprint icon badge, three benefit rows, a fingerprint-icon primary button, Not now and a consent disclaimer. The sheet can't be dismissed while the system prompt is up, and swipe-dismiss = Not now. The sign-in screen has a `primaryContainer → surface` gradient, a lock badge, bottom-anchored actions and an error-container notice banner. The Profile row gets a fingerprint badge. Everything uses colour-scheme roles, so light, dark and dynamic colour all work. Material fingerprint/lock/check vectors added to the module. Light/dark `@Preview`s added. Wrote `BIOMETRIC_AUTH_FAQ.md` (cheat sheet, Part A build story, Part B Q1–Q17) in the ii-mobile prep folder, plus a §5.15 brief, a BIO pointer key and a §14 "what's real" row in `1_PRE_INTERVIEW_LOOKUP.md` and a README index entry.
+- **Files:** `feature/auth/src/main/res/drawable/{ic_fingerprint,ic_lock,ic_check_circle}.xml`, `values/strings.xml`, `presentation/{AuthComponents,LoginScreen,BiometricLoginSetting}.kt`; `ii-mobile-android/inter-prep-android-dev/{BIOMETRIC_AUTH_FAQ,1_PRE_INTERVIEW_LOOKUP,README}.md`
+- **Review:** n/a (UI + docs; no logic changes)
+- **QA:** PASS — `:feature:auth` 35 tests, lint clean, `:app:assembleDebug` passes. Not seen on a device (no emulator attached, no screenshot tooling). Check the previews in Android Studio.
+- **Follow-ups:** look at it on an emulator in light and dark; consider Roborazzi screenshot tests for the auth screens.
+
+## 2026-11-21 — Biometric prep doc copied into this repo
+- **Branch:** feature/ai-take
+- **Summary:** User asked for the doc to live in this project as well as ii-mobile. Copied `BIOMETRIC_AUTH_FAQ.md` (same AUTH_LOGIN_FAQ-style format: cheat sheet, Part A build story, Part B Q1–Q17) to `docs/`, with repo-relative links to the code, DECISIONS and WORKLOG. The ii-mobile copy points back here.
+- **Files:** `docs/BIOMETRIC_AUTH_FAQ.md`, `ii-mobile-android/inter-prep-android-dev/BIOMETRIC_AUTH_FAQ.md`
+- **Review / QA:** n/a (docs only)
+- **Follow-ups:** edit both copies together.
+
+## 2026-11-21 — Biometric doc: Keystore / OS internals
+- **Branch:** feature/ai-take
+- **Summary:** Added A3b to both copies of `BIOMETRIC_AUTH_FAQ.md`: the app only holds an alias. The key is generated in KeyMint (TEE/StrongBox) via the AndroidKeyStore provider → binder → keystore2, and stored as an encrypted blob per app UID. Every Cipher call is a KeyMint operation with a challenge. A biometric or PIN match makes the TEE (fingerprint TA / Gatekeeper) issue an HMAC-signed HardwareAuthToken bound to that challenge, which KeyMint verifies before doFinal. A new enrollment changes the biometric SID, which is what invalidates the key. Added a cheat-sheet row, Q18 (what happens under authenticate) and Q19 (own secrets / API keys in the Keystore). Updated the PRE §5.15 brief and the README row.
+- **Files:** `docs/BIOMETRIC_AUTH_FAQ.md`, `ii-mobile-android/inter-prep-android-dev/{BIOMETRIC_AUTH_FAQ,1_PRE_INTERVIEW_LOOKUP,README}.md`
+- **Review / QA:** n/a (docs only)
+- **Follow-ups:** none
+
+## 2026-11-21 — Biometric offer shown on every sign-in
+- **Branch:** feature/ai-take
+- **Summary:** At the user's request, the "Log in faster next time" offer now appears on every sign-in while biometric login is off. Not now only skips it that time. Removed `BiometricOfferStore` and its SharedPrefs implementation, DI binding and fake, because nothing reads the flag any more. The Profile switch's "off" no longer suppresses the offer. Once biometrics is on, the cold-start prompt is unchanged (shown every launch).
+- **Files:** `feature/auth/.../domain/EncryptedTokenStore.kt`, `di/AuthModule.kt`, `presentation/{LoginViewModel,BiometricSettingViewModel}.kt`, deleted `data/SharedPrefsBiometricOfferStore.kt` + `test/.../fakes/InMemoryOfferStore.kt`, test builders + 3 tests reworded/replaced; both copies of `BIOMETRIC_AUTH_FAQ.md`, PRE §5.15
+- **Review:** n/a (done directly; user-requested auth behaviour change)
+- **QA:** PASS — `:feature:auth` 35 tests, lint clean, `:app:assembleDebug` passes
+- **Follow-ups:** an old `auth_settings` prefs file may linger on devices that ran the previous build (harmless).
 
 ## 2026-11-21 — CI/CD write-up: docs/CICD_AND_FASTLANE_FAQ.md
 - **Branch:** feature/ai-take
@@ -153,3 +199,11 @@ Append-only. One entry per `/dev-cycle` task, newest at the bottom. Format: `.cl
 - **Review:** n/a (done directly, not via /dev-cycle)
 - **QA:** PASS — `./gradlew assembleDebug testDebugUnitTest :core:ai:lintDebug :feature:tabs:tmdb:reviews:lintDebug` on the commit alone → 307 tests, 0 failed
 - **Follow-ups:** thrown exceptions are still caught by the VM's `.catch` (fake still supports throwing); `ResponseStoppedException` (e.g. MAX_TOKENS) falls to the generic message.
+
+## 2026-12-06 — Biometrics moved to a side branch; Favourite tab becomes User Credentials; commits split
+- **Branch:** feature/ai-take (biometric snapshot: `wip/biometric-auth`)
+- **Summary:** Saved every uncommitted change (incl. `:feature:auth`, `usercredentials/auth`, `docs/BIOMETRIC_AUTH_FAQ.md`) as one snapshot commit on `wip/biometric-auth`, then removed biometrics here: no app lock in `MainActivity` (back to `ComponentActivity`), no Profile toggle, `:feature:auth` module and `biometric`/`fragment` deps gone. The `favourite` module is renamed `usercredentials`; its tab shows the register form + Session Lab without the dummy login. Finished the app tests left mid-way by the MediaSource change. Uncommitted work landed as separate commits: rename, AI Take, agent rules, CI/CD Phase 3, details screen, User Credentials — each built and tested on its own.
+- **Files:** `app/.../MainActivity.kt`, `app/build.gradle.kts`, `settings.gradle.kts`, `gradle/libs.versions.toml`, `feature/tabs/usercredentials/**`, app tests (`MovieTestData`, `MediaDetailsViewModelBuilder/Test`, `HomeViewModelTest`)
+- **Review:** n/a (done directly, not via /dev-cycle)
+- **QA:** PASS — `./gradlew assembleDebug lintDebug testDebugUnitTest --continue` → 328 tests, 0 failed, lint clean
+- **Follow-ups:** the biometric entries above (2026-11-17/21) describe code that now lives only on `wip/biometric-auth`; `HomeScreenContent.kt` still has no `package` line (imported as `import HomeScreenContent`).

@@ -44,6 +44,27 @@ Append-only. Non-obvious calls only. Format: `.claude/workflow/templates/log-ent
 - **Why:** a later on-device or routing implementation only changes `AiModule`'s binding. Pinning keeps this change out of unrelated modules. Labelled text can be parsed while it streams, which JSON can't do cleanly; JSON schema is saved for Ask Entertain, where the output drives an API call. A tap per generation keeps quota use predictable.
 - **Task:** AI Take on the Reviews screen (cloud, Firebase AI Logic)
 
+## 2026-11-17 — Biometric gate: in-memory AppLock outside the NavHost, CryptoObject-bound token
+- **Context:** App must show nothing until biometric login succeeds; user wanted the real-world crypto-backed pattern with a PIN fallback.
+- **Decision:** `MainActivity` switches between `LoginScreen` and `EntertainmentApp` on a `@Singleton AppLock` StateFlow. Login is not a nav destination. The prompt carries a `CryptoObject` for a Keystore AES-GCM key (`setUserAuthenticationRequired`, invalidated by new biometric enrollment, auth on every use). Success means the cipher actually decrypted the stored token, not just that the callback fired. Authenticators are `BIOMETRIC_STRONG | DEVICE_CREDENTIAL` on API 30+ and `BIOMETRIC_STRONG` + Cancel below that. Crypto runs synchronously in the ViewModel.
+- **Alternatives:** `login` as the NavHost start destination, popped on success; a plain prompt with no CryptoObject; a credential fallback on every API level; injecting a dispatcher for the Keystore calls.
+- **Why:** after process death the NavHost restores its back stack and would skip a login destination. An in-memory flag always starts locked. Without a CryptoObject, a hooked callback can fake success. BiometricPrompt doesn't support STRONG|DEVICE_CREDENTIAL (or a credential with crypto) before API 30. A single AES-GCM op on a 36-byte token is cheap, and keeping it synchronous keeps the ViewModel free of coroutines in tests.
+- **Task:** Biometric login gate (:feature:auth)
+
+## 2026-11-21 — Biometrics as an opt-in shortcut, not the only gate
+- **Context:** The user pointed out that the 11-17 version forced biometrics and sent users to generic Settings. Apps can't enroll a fingerprint themselves. Enrollment always happens in the system wizard.
+- **Decision:** Sign in first, then offer biometrics once (Enable / Set up / Not now). "Set up" goes through `ACTION_BIOMETRIC_ENROLL` with an activity-result launcher and re-checks on return. The Keystore cipher encrypts the token the sign-in produced. Key invalidation turns the feature off and re-arms the offer. Turning it off in Profile counts as declining. The offer and enrollment check `BIOMETRIC_STRONG` only, while the prompt keeps the PIN fallback on API 30+.
+- **Alternatives:** keep biometrics mandatory; plain `startActivity` to Settings; offer on every sign-in; count a PIN-only device as "available".
+- **Why:** this matches how banking and other apps behave: sign-in always works, biometrics only saves a step. Without the result callback, the user has to come back and tap again. Offering on every sign-in nags. Treating a PIN as "biometric login" would show an "Enable fingerprint" offer on devices with no fingerprint.
+- **Task:** Biometric login becomes opt-in (offer screen, enrollment round trip, Profile toggle)
+
+## 2026-11-21 — Offer biometric login on every sign-in (supersedes "offer once")
+- **Context:** The user wants the enable offer to appear every time they sign in, so it's never missed.
+- **Decision:** Offer whenever the device can do biometrics and the feature is off. No "declined" flag is stored.
+- **Alternatives:** keep the remembered Not-now flag (common in production); a "Don't ask again" checkbox.
+- **Why:** user preference for discoverability over minimal prompting. The doc (Q16) covers both approaches as a product trade-off.
+- **Task:** Biometric offer shown on every sign-in
+
 ## 2026-11-18 — CI pins the Ruby series, not the patch
 - **Context:** First runner run failed: `setup-ruby` couldn't find 3.3.6 on `ubuntu-26.04` (newer images only ship the latest patch per series).
 - **Decision:** Workflow passes `ruby-version: '3.3'`; `.ruby-version` stays `3.3.6` for local rbenv. Gems stay pinned by `Gemfile.lock`.
@@ -72,3 +93,9 @@ Append-only. Non-obvious calls only. Format: `.claude/workflow/templates/log-ent
 - **Alternatives:** keep `Flow<String>` and let callers catch Firebase exceptions.
 - **Why:** callers stay free of Firebase types and the UI can tell quota / disabled / blocked apart; matches the `Result<T, AppError>` rule used everywhere else.
 - **Task:** 2026-12-06 — AI Take: generator errors as Result + AiError; commit split
+
+## 2026-12-06 — Biometric login parked on a side branch
+- **Decision:** biometric gate removed from `feature/ai-take`; full snapshot kept on `wip/biometric-auth`.
+- **Alternatives:** keep the dummy login gate; delete the code outright.
+- **Why:** the login was a demo with no real backend and blocked the app; the code was never committed, so a snapshot is the only way to keep it (the biometric prep doc points at it).
+- **Task:** 2026-12-06 — Biometrics moved to a side branch; Favourite tab becomes User Credentials; commits split

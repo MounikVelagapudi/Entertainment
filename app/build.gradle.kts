@@ -108,7 +108,7 @@ dependencies {
     implementation(project(":feature:tabs:tmdb:reviews"))
     implementation(project(":feature:tabs:more"))
     implementation(project(":feature:tabs:profile"))
-    implementation(project(":feature:tabs:favourite"))
+    implementation(project(":feature:tabs:usercredentials"))
     implementation(project(":feature:tabs:pos"))
 
     implementation(platform(libs.androidx.compose.bom))
