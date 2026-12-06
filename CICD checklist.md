@@ -12,7 +12,7 @@ Order of work: get plain Gradle CI working first, add Fastlane on top, and do si
 
 ## Phase 1: CI with Gradle
 
-- [ ] Commit `feature/tabs/pos/src/` (main + test). It's untracked right now, so CI would build an empty module and `app` would fail.
+- [x] Commit `feature/tabs/pos/src/` (main + test). It's untracked right now, so CI would build an empty module and `app` would fail.
 - [x] Run `./gradlew testDebugUnitTest` locally and confirm all modules pass. *(2026-11-03: 245 tests, 0 failures, after the `core` fix in the log below)*
 - [x] Run `./gradlew lintDebug` locally. *(It failed on 4 real errors. I fixed them instead of adding a baseline, so no baseline was needed.)*
   - ~~add a lint baseline~~ not needed
@@ -64,7 +64,7 @@ jobs:
           retention-days: 14
 ```
 
-- [ ] Push and open a PR. The `test` check should go green.
+- [x] Push and open a PR. The `test` check should go green. *(2026-11-21: green after the Ruby `'3.3'` fix)*
 - [ ] Break a test on purpose in a throwaway PR and confirm the check goes red.
 - [ ] Turn on branch protection: Settings → Branches → `main`
   - [ ] require a pull request
@@ -114,7 +114,7 @@ jobs:
 - [x] Change the workflow to use Fastlane: *(done before local verification; don't push until `Gemfile.lock` exists)*
   - [x] add `- uses: ruby/setup-ruby@v1` with `bundler-cache: true` after setup-gradle
   - [x] replace the `./gradlew ...` step with `bundle exec fastlane test`
-- [ ] Open a PR and confirm the check is still green.
+- [x] Open a PR and confirm the check is still green. *(2026-11-21)*
 
 ---
 
@@ -123,8 +123,8 @@ jobs:
 - [ ] Create a keystore: `keytool -genkey -v -keystore release.jks -alias entertainment -keyalg RSA -keysize 2048 -validity 10000`
 - [ ] Back up the keystore and its passwords somewhere other than the repo.
 - [ ] In `app/build.gradle.kts` (Step 2 in `Enhancements.md`):
-  - [ ] a release `signingConfig` that reads `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` from env vars
-  - [ ] `versionCode` from `-PversionCode`, falling back to 1
+  - [x] a release `signingConfig` that reads `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` from env vars
+  - [x] `versionCode` from `-PversionCode`, falling back to 1
 - [ ] Turn on R8 (`isMinifyEnabled = true`) and fix the keep rules for kotlinx.serialization, Retrofit and Hilt.
 - [ ] Confirm `./gradlew assembleRelease` builds and the app runs.
 - [ ] Add the secrets:
@@ -132,12 +132,12 @@ jobs:
   - [ ] `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`
   - [ ] `FIREBASE_APP_ID`
   - [ ] `FIREBASE_SA_JSON` (service account with the App Distribution Admin role)
-- [ ] Run `bundle exec fastlane add_plugin firebase_app_distribution`.
-- [ ] Add a `beta` lane: `test`, then assemble the release with `versionCode = BUILD_NUMBER`, then `firebase_app_distribution` to the `qa` group.
-- [ ] Add a `beta` workflow job:
-  - [ ] `needs: test`, and only runs on pushes to `main`
-  - [ ] decode the keystore into `$RUNNER_TEMP/release.jks`
-  - [ ] pass the secrets through `env:`, and `BUILD_NUMBER: ${{ github.run_number }}`
+- [x] Run `bundle exec fastlane add_plugin firebase_app_distribution`. *(wrote `fastlane/Pluginfile` + `bundle install`; plugin 1.0.0)*
+- [x] Add a `beta` lane: `test`, then assemble the release with `versionCode = BUILD_NUMBER`, then `firebase_app_distribution` to the `qa` group.
+- [x] Add a `beta` workflow job:
+  - [x] `needs: test`, and only runs on pushes to `main`
+  - [x] decode the keystore into `$RUNNER_TEMP/release.jks`
+  - [x] pass the secrets through `env:`, and `BUILD_NUMBER: ${{ github.run_number }}`
 - [ ] Merge to `main` and confirm the QA group gets the App Distribution email.
 - [ ] Run `apksigner verify --print-certs app-release.apk` and confirm the release key signed it.
 
@@ -228,3 +228,18 @@ Checked: YAML parses, `ruby -c` passes on `Fastfile` and `Gemfile`. Not run.
 - The first PR run failed at `ruby/setup-ruby@v1`: `Unavailable version 3.3.6 for ruby on ubuntu-26.04`. Newer runner images only build the latest patch of each series (3.3.13 at the time).
 - Fix: `ruby-version: '3.3'` in the workflow, so CI always takes the latest 3.3.x. `.ruby-version` stays `3.3.6` for local rbenv. `Gemfile.lock` has no `RUBY VERSION` pin, so nothing else changes.
 - Not yet verified on the runner.
+
+### 2026-11-21: Phases 1–2 green on GitHub (user), write-up (Claude)
+- The user confirmed the PR run passes on GitHub Actions after the Ruby fix.
+- What the `test` check gates today: every module compiles, Android Lint errors (warnings don't fail), every unit test. No detekt/ktlint, coverage, APK packaging, instrumented tests or release build yet. Full table in `docs/CICD_AND_FASTLANE_FAQ.md` A2.
+- Phase 3 next. It touches signing config and secrets, so each step is agreed with the user first.
+
+### 2026-11-22: Phase 3 code (Claude)
+Agreed split: the user creates the keystore and adds the secrets; Claude writes the code. Claude never sees the passwords.
+- `app/build.gradle.kts`: `versionCode` from `-PversionCode` (fallback 1). A release `signingConfig` is created only when `KEYSTORE_PATH` points at an existing file; passwords/alias from env vars. Without them, `assembleRelease` gives an unsigned APK, so PR jobs and local builds don't need secrets.
+- `fastlane/Pluginfile` + `bundle install`: `fastlane-plugin-firebase_app_distribution` 1.0.0 (`Gemfile.lock` already had the Linux platforms).
+- `fastlane/Fastfile`: `beta` lane = `assembleRelease` with `versionCode = BUILD_NUMBER` → `firebase_app_distribution` to `qa`, release notes = last commit message. No `test` call inside: the CI `beta` job `needs: test`.
+- Workflow: `beta` job, push to `main` only, `environment: release`, decodes `KEYSTORE_BASE64` and `FIREBASE_SA_JSON` into `$RUNNER_TEMP`.
+- Verified locally: unsigned build with `-PversionCode=7` → manifest versionCode 7. A throwaway keystore (deleted afterwards) → `apksigner` shows its cert. `fastlane lanes` lists `beta`; YAML parses.
+- R8 (`isMinifyEnabled`) is still off; that's a separate step with keep rules and a device check.
+- Note: the local `lintDebug testDebugUnitTest` run currently fails in `:app` unit tests on the in-progress `MediaSource` change (test builders not updated). That isn't from Phase 3, but CI will go red if it's committed as is.

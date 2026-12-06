@@ -15,4 +15,21 @@ platform :android do
   lane :build_debug do
     gradle(task: "assembleDebug")
   end
+
+  # CI runs this after the `test` job passes, so tests aren't repeated here.
+  desc "Signed release APK to Firebase App Distribution (qa group)"
+  lane :beta do
+    # without a keystore Gradle quietly builds an unsigned APK, which testers can't install
+    UI.user_error!("KEYSTORE_PATH is missing or not a file") unless File.file?(ENV["KEYSTORE_PATH"].to_s)
+    gradle(
+      task: "assembleRelease",
+      properties: { "versionCode" => ENV.fetch("BUILD_NUMBER", "1") }
+    )
+    firebase_app_distribution(
+      app: ENV.fetch("FIREBASE_APP_ID"),
+      service_credentials_file: ENV.fetch("FIREBASE_SA_PATH"),
+      groups: "qa",
+      release_notes: last_git_commit[:message]
+    )
+  end
 end
