@@ -1,8 +1,8 @@
 package com.example.reviews.testdata
 
 import com.example.entertainment.core.domain.Result
-import com.example.entertainment.core.domain.TRPError
-import com.example.entertainment.core.domain.TRPFailure
+import com.example.entertainment.core.domain.AppError
+import com.example.entertainment.core.domain.AppFailure
 import com.example.reviews.data.AuthorDetailsDTO
 import com.example.reviews.data.ReviewResultDTO
 import com.example.reviews.data.ReviewsDTO
@@ -10,7 +10,7 @@ import com.example.reviews.domain.MovieReview
 
 /* Test data builders for reviews: network DTOs, domain model, and the use case's Result type. */
 
-typealias ReviewsResult = Result<List<MovieReview>, TRPError>
+typealias ReviewsResult = Result<List<MovieReview>, AppError>
 
 fun aReview(
     id: String = "r1",
@@ -45,9 +45,9 @@ fun aReviewsDtoWithoutResults() = ReviewsDTO(results = null)
 
 fun reviewsSuccess(vararg reviews: MovieReview): ReviewsResult = Result.Success(reviews.toList())
 
-fun reviewsError(error: TRPError): ReviewsResult = Result.Error(error)
+fun reviewsError(error: AppError): ReviewsResult = Result.Error(error)
 
-fun reviewsFailure(failure: TRPFailure): ReviewsResult = Result.Failure(failure)
+fun reviewsFailure(failure: AppFailure): ReviewsResult = Result.Failure(failure)
 
 /* TMDB's real 404 body; its shape doesn't match core's ErrorResponse. */
 const val TMDB_NOT_FOUND_BODY =

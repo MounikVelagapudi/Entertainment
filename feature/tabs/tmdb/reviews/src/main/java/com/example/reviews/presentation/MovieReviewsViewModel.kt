@@ -6,7 +6,7 @@ import com.example.entertainment.core.domain.APIError
 import com.example.entertainment.core.domain.APIFailure
 import com.example.entertainment.core.domain.NetworkError
 import com.example.entertainment.core.domain.Result
-import com.example.entertainment.core.domain.TRPError
+import com.example.entertainment.core.domain.AppError
 import com.example.reviews.domain.GetMovieReviewsUseCase
 import com.example.reviews.domain.MovieReview
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -55,7 +55,7 @@ class MovieReviewsViewModel @Inject constructor(
     }
 }
 
-private fun TRPError.toMessage(): String = when (this) {
+private fun AppError.toMessage(): String = when (this) {
     NetworkError.NoInternetError, NetworkError.ConnectionError -> "No internet connection"
     NetworkError.TimeoutError -> "Request timed out"
     /* Server message can be the raw unparsed body (TMDB's error shape differs), so show the code only. */

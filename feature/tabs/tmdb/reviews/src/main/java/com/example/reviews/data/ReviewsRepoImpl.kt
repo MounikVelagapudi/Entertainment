@@ -3,7 +3,7 @@ package com.example.reviews.data
 import com.example.entertainment.core.data.networking.mappedApiCall
 import com.example.entertainment.core.di.IoDispatcher
 import com.example.entertainment.core.domain.Result
-import com.example.entertainment.core.domain.TRPError
+import com.example.entertainment.core.domain.AppError
 import com.example.reviews.domain.MovieReview
 import com.example.reviews.domain.ReviewsRepo
 import javax.inject.Inject
@@ -15,7 +15,7 @@ class ReviewsRepoImpl @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ReviewsRepo {
 
-    override suspend fun getMovieReviews(movieId: Int): Result<List<MovieReview>, TRPError> =
+    override suspend fun getMovieReviews(movieId: Int): Result<List<MovieReview>, AppError> =
         mappedApiCall(
             networkDispatcher = ioDispatcher,
             mapper = reviewsDataMapper,
