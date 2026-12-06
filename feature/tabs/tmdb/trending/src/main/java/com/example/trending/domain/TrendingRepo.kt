@@ -9,5 +9,5 @@ interface TrendingRepo {
 
     suspend fun refreshTrendingMovie(): Result<TrendingMoviesDomainModel, AppError>
     fun observe(): Flow<Resource<TrendingMoviesDomainModel>>
-    suspend fun getById(): TrendingMoviesDomainModel?
+    suspend fun getById(id: Int): TrendingMovie?
 }

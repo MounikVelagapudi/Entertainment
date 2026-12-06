@@ -1,6 +1,7 @@
 package com.example.entertainment.core.presentation.reusable_components.preview
 
 import com.example.entertainment.core.presentation.reusable_components.MediaResults
+import com.example.entertainment.core.presentation.reusable_components.MediaSource
 import com.example.entertainment.core.presentation.reusable_components.MediaUIModel
 
 object PreviewConstants {
@@ -11,7 +12,8 @@ object PreviewConstants {
         imageUrl = "/poster1.jpg",
         id = 1,
         ratings = 7.8,
-        overview = "A thrilling journey across unknown lands, testing the limits of courage and friendship."
+        overview = "A thrilling journey across unknown lands, testing the limits of courage and friendship.",
+        mediaSource = MediaSource.TRENDING
     )
 
     val previewMovieNoOverview = MediaResults(
@@ -20,7 +22,8 @@ object PreviewConstants {
         imageUrl = "/poster3.jpg",
         id = 3,
         ratings = 8.2,
-        overview = null
+        overview = null,
+        mediaSource = MediaSource.TRENDING
     )
 
     val previewMovieList = listOf(
@@ -31,7 +34,8 @@ object PreviewConstants {
             imageUrl = "/poster2.jpg",
             id = 2,
             ratings = 6.4,
-            overview = "A detective unravels a decades-old mystery in the neon-lit streets of downtown."
+            overview = "A detective unravels a decades-old mystery in the neon-lit streets of downtown.",
+            mediaSource = MediaSource.TRENDING
         ),
         previewMovieNoOverview
     )

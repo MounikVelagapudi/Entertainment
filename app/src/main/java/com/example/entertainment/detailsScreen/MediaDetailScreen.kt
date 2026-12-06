@@ -28,22 +28,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.example.entertainment.core.MediaUiFormatterUtils
 import com.example.entertainment.core.presentation.reusable_components.MediaResults
+import com.example.entertainment.core.presentation.reusable_components.MediaSource
 import com.example.entertainment.core.presentation.reusable_components.preview.PreviewConstants
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MediaDetailScreen(
     mediaId: Int,
+    mediaSource: MediaSource?,
     onBackClick: () -> Unit,
     onReviewsClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MediaDetailsViewModel = hiltViewModel()
 ) {
 
-    val uiState = viewModel.mediaDetailsUiState.collectAsStateWithLifecycle()
+    val uiState = viewModel.detailsUiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(key1 = Unit) {
-        viewModel.loadCachedData(mediaId)
+    LaunchedEffect(mediaId, mediaSource) {
+        viewModel.loadCachedData(mediaId, mediaSource)
     }
 
     when (val result = uiState.value) {
@@ -59,7 +61,12 @@ fun MediaDetailScreen(
 
         is MediaDetailsUiState.Error -> {
             Box(modifier = Modifier.fillMaxSize()) {
-                Text(text = "ERROR")
+
+                Text(
+                    text = "ERROR",
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(16.dp)
+                )
             }
         }
 

@@ -19,4 +19,6 @@ class TrendingUseCase @Inject constructor(
     suspend fun refresh(): Result<TrendingMoviesDomainModel, AppError> {
         return trendingRepo.refreshTrendingMovie()
     }
+
+    suspend fun getById(id: Int): TrendingMovie? = trendingRepo.getById(id)
 }

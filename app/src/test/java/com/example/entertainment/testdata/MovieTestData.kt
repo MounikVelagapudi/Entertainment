@@ -1,6 +1,7 @@
 package com.example.entertainment.testdata
 
 import com.example.entertainment.core.presentation.reusable_components.MediaResults
+import com.example.entertainment.core.presentation.reusable_components.MediaSource
 import com.example.popular.domain.PopularMovie
 import com.example.popular.domain.PopularMoviesDomainModel
 import com.example.toprated.domain.TopRatedDomainModel
@@ -107,10 +108,14 @@ fun aMediaResults(
     releaseDate: String = "2010-07-16",
     imageUrl: String = "https://example.com/inception.jpg",
     ratings: Double = 8.8,
+    overview: String? = null,
+    mediaSource: MediaSource = MediaSource.TOPRATED,
 ) = MediaResults(
     title = title,
     releaseDate = releaseDate,
     imageUrl = imageUrl,
     id = id,
     ratings = ratings,
+    overview = overview,
+    mediaSource = mediaSource,
 )
