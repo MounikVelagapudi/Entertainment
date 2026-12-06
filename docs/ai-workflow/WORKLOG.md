@@ -66,6 +66,38 @@ Append-only. One entry per `/dev-cycle` task, newest at the bottom. Format: `.cl
 - **QA:** PASS — 30 new tests (trimmer, prompt builder, parser, use case, VM states) with a `FakeAiTextGenerator`; `./gradlew assembleDebug lintDebug testDebugUnitTest --continue` → 305 tests, 0 failed, lint clean
 - **Follow-ups:** user enables Firebase AI Logic (Gemini Developer API) in the console, then checks on a device/emulator; App Check (Play Integrity + debug provider) before sharing a build; a half-streamed label (e.g. "LOV") can flash at the end of the summary for one chunk; BoM 34 bump needs `firebase-common-ktx` removed from app/core/presentation; model name to Remote Config.
 
+## 2026-11-17 — CI/CD setup steps added to interview prep
+- **Branch:** feature/ai-take (no code changes in this repo)
+- **Summary:** Added a "Walk me through how you set up CI/CD on the TMDB app, step by step" Q to `01-STUDY.md` §12. It covers the 12 steps across Phase 1 (Gradle CI) and Phase 2 (Fastlane), the 3 local failures and their fixes, Phase 3 as planned work, pitfalls and follow-ups. Source is `CICD checklist.md`, checked against the real `android.yml` / `Fastfile` / `Gemfile`. Added a 3-line brief pointing to it in `1_PRE_INTERVIEW_LOOKUP.md` §11.2.
+- **Files:** `ii-mobile-android/inter-prep-android-dev/01-STUDY.md`, `ii-mobile-android/inter-prep-android-dev/1_PRE_INTERVIEW_LOOKUP.md`
+- **Review:** n/a (docs only)
+- **QA:** n/a
+- **Follow-ups:** once CI has actually run on a GitHub runner, update the "Status" line in Step 12.
+
+## 2026-11-18 — CI fix: Ruby version on the GitHub runner
+- **Branch:** feature/ai-take (working tree; needs to land on the PR branch)
+- **Summary:** First PR run failed at `ruby/setup-ruby@v1`: `Unavailable version 3.3.6 for ruby on ubuntu-26.04` (newer runner images only ship the latest patch per series). Workflow now passes `ruby-version: '3.3'` instead of reading `.ruby-version`; local stays on 3.3.6.
+- **Files:** `.github/workflows/android.yml`, `CICD checklist.md`
+- **Review:** n/a (one-line config)
+- **QA:** not run locally; verify on the PR re-run
+- **Follow-ups:** commit + push to the PR branch and confirm the `test` check goes green.
+
+## 2026-11-21 — CI/CD write-up: docs/CICD_AND_FASTLANE_FAQ.md
+- **Branch:** feature/ai-take
+- **Summary:** New `docs/CICD_AND_FASTLANE_FAQ.md` in the BIOMETRIC_AUTH_FAQ format (cheat sheet, Part A how it's built, Part B Q1–Q15), with a synced copy in the ii-mobile prep folder. Part A2 lists what CI gates today (compile, Lint errors, unit tests) and the gaps (detekt/ktlint, coverage, APK, instrumented, release). Phases 1–2 marked green on GitHub per the user. `CICD checklist.md` ticked.
+- **Files:** `docs/CICD_AND_FASTLANE_FAQ.md` (new), `CICD checklist.md`, `docs/ai-workflow/{WORKLOG,DECISIONS}.md`
+- **Review:** n/a (docs)
+- **QA:** n/a (docs)
+- **Follow-ups:** Phase 3 signed builds (needs user sign-off on keystore/signing/secrets); optional detekt + Kover gates.
+
+## 2026-11-22 — CI/CD Phase 3: signed builds → Firebase App Distribution (code)
+- **Branch:** feature/ai-take
+- **Summary:** Release signingConfig from env vars (skipped when absent), `versionCode` from `-PversionCode`, Firebase App Distribution Fastlane plugin, `beta` lane, `beta` job (push to `main`, `environment: release`, needs `test`). The user creates the keystore and the secrets.
+- **Files:** `app/build.gradle.kts`, `fastlane/{Fastfile,Pluginfile}`, `Gemfile.lock`, `.github/workflows/android.yml`, `CICD checklist.md`, `docs/CICD_AND_FASTLANE_FAQ.md` (+ ii-mobile copy)
+- **Review:** n/a (done directly)
+- **QA:** `assembleRelease` unsigned + signed with a throwaway keystore (`apksigner` OK), versionCode override confirmed, `fastlane lanes` lists `beta`, YAML parses. The full unit-test run fails on the unrelated in-progress `MediaSource` test changes.
+- **Follow-ups:** user: keystore + 7 secrets + Firebase `qa` group; then merge to main and check the email. R8 + keep rules next.
+
 ## 2026-11-25 — Agent rules: architecture, comments, context hygiene
 - **Branch:** feature/ai-take
 - **Summary:** `developer.md` gets an "Architecture rules" section (modules and allowed feature edges, data/domain/presentation direction, repo interface/impl + `@Binds`, use cases, `Result<T, TRPError>`, MVVM state/events, stateless `…Content`, Hilt scoping, injectable dispatchers, Room as the single source of truth) and a "Comments" section (`/* */`, plain English, no restating). `reviewer.md` checks both, with architecture findings sized minor/major by the cost of the broken rule. `qa.md` points tests at the same comment rules. `workflow.md` + `CLAUDE.md`: the orchestrator suggests `/clear` between unrelated tasks and `/compact` mid-task.

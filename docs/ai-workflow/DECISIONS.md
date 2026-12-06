@@ -44,6 +44,16 @@ Append-only. Non-obvious calls only. Format: `.claude/workflow/templates/log-ent
 - **Why:** a later on-device or routing implementation only changes `AiModule`'s binding. Pinning keeps this change out of unrelated modules. Labelled text can be parsed while it streams, which JSON can't do cleanly; JSON schema is saved for Ask Entertain, where the output drives an API call. A tap per generation keeps quota use predictable.
 - **Task:** AI Take on the Reviews screen (cloud, Firebase AI Logic)
 
+## 2026-11-18 — CI pins the Ruby series, not the patch
+- **Context:** First runner run failed: `setup-ruby` couldn't find 3.3.6 on `ubuntu-26.04` (newer images only ship the latest patch per series).
+- **Decision:** Workflow passes `ruby-version: '3.3'`; `.ruby-version` stays `3.3.6` for local rbenv. Gems stay pinned by `Gemfile.lock`.
+- **Trade-off:** Laptop and runner can differ by a Ruby patch; acceptable since every gem is locked.
+
+## 2026-11-22 — Release signing is optional at configuration time
+- **Context:** PR jobs, fork PRs and local builds have no keystore.
+- **Decision:** The `release` signingConfig is only created when `KEYSTORE_PATH` points at an existing file; otherwise `assembleRelease` produces an unsigned APK instead of failing configuration.
+- **Trade-off:** Gradle alone would quietly build an unsigned APK when the secret is missing, so the `beta` lane checks `KEYSTORE_PATH` first and fails with a clear error.
+
 ## 2026-11-25 — Architecture rules live in developer.md only
 - **Context:** Developer and Reviewer both need the same rules.
 - **Decision:** The full rules are in `developer.md`; `reviewer.md` lists what to look for and points to that section. `CLAUDE.md` only points to them.

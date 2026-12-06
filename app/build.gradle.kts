@@ -29,7 +29,8 @@ android {
         applicationId = "com.example.entertainment"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
+        /* CI passes -PversionCode=<run_number>; local builds stay at 1 */
+        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -42,8 +43,23 @@ android {
         )
     }
 
+    /* Only exists when CI (or a local shell) provides the keystore; otherwise release builds stay unsigned. */
+    val releaseKeystore = providers.environmentVariable("KEYSTORE_PATH").orNull
+        ?.let(::file)?.takeIf { it.exists() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = providers.environmentVariable("KEYSTORE_PASSWORD").orNull
+                keyAlias = providers.environmentVariable("KEY_ALIAS").orNull
+                keyPassword = providers.environmentVariable("KEY_PASSWORD").orNull
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
