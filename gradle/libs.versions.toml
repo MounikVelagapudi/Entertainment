@@ -28,6 +28,7 @@ material = "1.14.0"
 metricsPerformance = "1.0.0-beta02"
 googleServices = "4.4.2"
 firebaseBom = "33.7.0"
+firebaseAi = "18.1.0"
 runtime = "1.11.4"
 tracingPerfetto = "1.0.0"
 room = "2.8.4"
@@ -82,6 +83,7 @@ firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.r
 firebase-perf = { group = "com.google.firebase", name = "firebase-perf" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging" }
 firebase-common-ktx = { group = "com.google.firebase", name = "firebase-common-ktx" }
+firebase-ai = { group = "com.google.firebase", name = "firebase-ai", version.ref = "firebaseAi" }
 androidx-compose-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "runtime" }
 androidx-compose-runtime-tracing = { group = "androidx.compose.runtime", name = "runtime-tracing", version.ref = "runtime" }
 androidx-tracing-perfetto = { group = "androidx.tracing", name = "tracing-perfetto", version.ref = "tracingPerfetto" }
