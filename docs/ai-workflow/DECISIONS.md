@@ -36,3 +36,16 @@ Append-only. Non-obvious calls only. Format: `.claude/workflow/templates/log-ent
 - **Alternatives:** Java-style fluent builder classes for every data object; one shared "fixture" object per module.
 - **Why:** Default args give the same readability as a fluent data builder with no boilerplate. SUT builders keep mock wiring in one place, so constructor changes touch one file instead of every test. Tests that check a model's own constructor defaults still call the constructor directly, otherwise they'd test the builder's defaults.
 - **Task:** Unit tests: test-data builders + per-class builders
+
+## 2026-11-08 — AI behind an interface in :core:ai, firebase-ai pinned outside the BoM
+- **Context:** First LLM feature; on-device (Gemini Nano) and other features will follow. BoM 33.7 doesn't include `firebase-ai`; BoM 34 drops the `-ktx` artifacts three modules still declare.
+- **Decision:** `:core:ai` owns the `AiTextGenerator` interface and the Firebase implementation; features only see the interface. `firebase-ai:18.1.0` is pinned directly instead of bumping the BoM. Labelled plain-text reply (SUMMARY/LOVED/DISLIKED) instead of JSON structured output. Generation is user-triggered, never automatic.
+- **Alternatives:** generator inside the reviews module; BoM 34 bump now; `responseSchema` JSON; auto-generate on screen open.
+- **Why:** a later on-device or routing implementation only changes `AiModule`'s binding. Pinning keeps this change out of unrelated modules. Labelled text can be parsed while it streams, which JSON can't do cleanly; JSON schema is saved for Ask Entertain, where the output drives an API call. A tap per generation keeps quota use predictable.
+- **Task:** AI Take on the Reviews screen (cloud, Firebase AI Logic)
+
+## 2026-12-06 — AI generator reports errors as a Result item, not a throw
+- **Decision:** `AiTextGenerator` emits `Result.Success` chunks and ends with a single `Result.Error`/`Failure` on failure; Firebase exceptions map to `AiError` in `:core:ai`.
+- **Alternatives:** keep `Flow<String>` and let callers catch Firebase exceptions.
+- **Why:** callers stay free of Firebase types and the UI can tell quota / disabled / blocked apart; matches the `Result<T, AppError>` rule used everywhere else.
+- **Task:** 2026-12-06 — AI Take: generator errors as Result + AiError; commit split

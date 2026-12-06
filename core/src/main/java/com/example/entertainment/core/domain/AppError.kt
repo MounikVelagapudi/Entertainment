@@ -130,3 +130,9 @@ sealed interface BusinessError : AppError {
 
     data class UnknownError(val message: String) : BusinessError
 }
+
+sealed interface AiError : AppError {
+    data object ServiceDisabled : AiError   // API not enabled / not configured
+    data object QuotaExceeded : AiError
+    data object Blocked : AiError           // safety filter stopped prompt or reply
+}

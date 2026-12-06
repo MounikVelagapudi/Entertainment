@@ -52,6 +52,7 @@ fun MovieReviewsScreen(
     viewModel: MovieReviewsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val aiTakeState by viewModel.aiTakeState.collectAsStateWithLifecycle()
 
     LaunchedEffect(movieId) {
         viewModel.load(movieId)
@@ -59,8 +60,10 @@ fun MovieReviewsScreen(
 
     MovieReviewsContent(
         uiState = uiState,
+        aiTakeState = aiTakeState,
         onBackClick = onBackClick,
         onRetryClick = viewModel::retry,
+        onGenerateAiTake = viewModel::generateAiTake,
         modifier = modifier,
     )
 }
@@ -69,8 +72,10 @@ fun MovieReviewsScreen(
 @Composable
 fun MovieReviewsContent(
     uiState: MovieReviewsUiState,
+    aiTakeState: AiTakeUiState,
     onBackClick: () -> Unit,
     onRetryClick: () -> Unit,
+    onGenerateAiTake: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -112,6 +117,9 @@ fun MovieReviewsContent(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    item(key = "ai_take") {
+                        AiTakeCard(state = aiTakeState, onGenerateClick = onGenerateAiTake)
+                    }
                     items(uiState.reviews, key = { it.id }) { review ->
                         ReviewCard(review = review)
                     }
@@ -189,8 +197,10 @@ private val previewReviews = listOf(
 private fun MovieReviewsSuccessPreview() {
     MovieReviewsContent(
         uiState = MovieReviewsUiState.Success(previewReviews),
+        aiTakeState = AiTakeUiState.Idle(reviewCount = previewReviews.size),
         onBackClick = {},
         onRetryClick = {},
+        onGenerateAiTake = {},
     )
 }
 
@@ -199,7 +209,9 @@ private fun MovieReviewsSuccessPreview() {
 private fun MovieReviewsErrorPreview() {
     MovieReviewsContent(
         uiState = MovieReviewsUiState.Error("No internet connection"),
+        aiTakeState = AiTakeUiState.Hidden,
         onBackClick = {},
         onRetryClick = {},
+        onGenerateAiTake = {},
     )
 }

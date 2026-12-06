@@ -47,6 +47,7 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":core:ai"))
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
