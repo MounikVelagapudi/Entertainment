@@ -44,6 +44,19 @@ Append-only. Non-obvious calls only. Format: `.claude/workflow/templates/log-ent
 - **Why:** a later on-device or routing implementation only changes `AiModule`'s binding. Pinning keeps this change out of unrelated modules. Labelled text can be parsed while it streams, which JSON can't do cleanly; JSON schema is saved for Ask Entertain, where the output drives an API call. A tap per generation keeps quota use predictable.
 - **Task:** AI Take on the Reviews screen (cloud, Firebase AI Logic)
 
+## 2026-11-25 — Architecture rules live in developer.md only
+- **Context:** Developer and Reviewer both need the same rules.
+- **Decision:** The full rules are in `developer.md`; `reviewer.md` lists what to look for and points to that section. `CLAUDE.md` only points to them.
+- **Trade-off:** The Reviewer reads one extra section per run, but there's a single copy to keep current.
+- **Also:** `/clear` and `/compact` are only suggested by the main session. Subagents start fresh on every spawn, and only the user can run those commands.
+
+## 2026-11-25 — Starter template: copy-in repo, not user-level ~/.claude
+- **Context:** Planning several Play Store apps with the same coding rules and agent workflow.
+- **Decision:** A separate `android-app-starter` repo installed per app by `init.sh`. Shared rules stay in the agents; per-app facts go in `docs/ARCHITECTURE.md`. Release CI jobs are opt-in via repo variables; Play uploads default to `draft`.
+- **Alternatives:** user-level `~/.claude/agents` + skills shared live by all projects; copying NEW's `.claude/` and editing by hand.
+- **Why:** a shipped app's build and review rules shouldn't change because another app's rules were edited, and each app keeps its own versioned copy. Opt-in jobs mean a fresh repo is green before any release secrets exist; draft status means nothing reaches testers without a click in Play Console.
+- **Task:** Reusable android-app-starter template repo
+
 ## 2026-12-06 — AI generator reports errors as a Result item, not a throw
 - **Decision:** `AiTextGenerator` emits `Result.Success` chunks and ends with a single `Result.Error`/`Failure` on failure; Firebase exceptions map to `AiError` in `:core:ai`.
 - **Alternatives:** keep `Flow<String>` and let callers catch Firebase exceptions.

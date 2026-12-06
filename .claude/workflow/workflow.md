@@ -41,6 +41,12 @@ API keys, tokens, credentials, signing, `keys.properties` / `local.properties`, 
 - Agents follow the "Token budget" section in their own definition.
 - Record each agent's token/time cost in the WORKLOG entry.
 
+## Context hygiene (main session)
+Subagents start with a fresh context on every spawn, so this only applies to the main session. Only the user can run these commands; the orchestrator suggests them at the right moment, in one line:
+- **`/clear`** after a task is logged and handed off, before starting an unrelated task. The WORKLOG entry and `CLAUDE.md` carry over everything the next task needs.
+- **`/compact`** in the middle of a long task when the context is getting large, for example after two review loops or a long debugging detour, and work on the same task continues. Add a focus hint, e.g. `/compact keep the acceptance criteria and open review findings`.
+- Don't suggest either one in the middle of a step, or before the WORKLOG entry is written.
+
 ## Limits
 - Agents don't commit, push, or edit workflow logs.
 - Keep each agent brief short; pass file paths, not file contents.

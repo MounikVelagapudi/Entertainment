@@ -14,6 +14,10 @@ This repo uses a Developer → Reviewer → QA pipeline.
 - Templates: `.claude/workflow/templates/`
 - Run it: `/dev-cycle <task>` (no args = load + show status)
 
+Architecture rules (modules, layers, MVVM, Hilt, offline-first) and comment rules live in `.claude/agents/developer.md`. Reviewer checks against them.
+
+Context hygiene: suggest `/clear` once a task is logged and the next one is unrelated, and `/compact` mid-task when the context gets long (details in `workflow.md`).
+
 At session start, read `.claude/workflow/workflow.md` and the last entry in `docs/ai-workflow/WORKLOG.md` so you know where things left off.
 
 ## Docs rule

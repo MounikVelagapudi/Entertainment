@@ -11,4 +11,6 @@
 
 **Edge cases to cover:** {{empty/null, offline, process death, rotation, etc.}}
 
+**Modules in scope:** {{modules — test and judge only these}}
+
 Follow `.claude/agents/qa.md` and end with the QA report.

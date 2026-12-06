@@ -66,6 +66,46 @@ Append-only. One entry per `/dev-cycle` task, newest at the bottom. Format: `.cl
 - **QA:** PASS — 30 new tests (trimmer, prompt builder, parser, use case, VM states) with a `FakeAiTextGenerator`; `./gradlew assembleDebug lintDebug testDebugUnitTest --continue` → 305 tests, 0 failed, lint clean
 - **Follow-ups:** user enables Firebase AI Logic (Gemini Developer API) in the console, then checks on a device/emulator; App Check (Play Integrity + debug provider) before sharing a build; a half-streamed label (e.g. "LOV") can flash at the end of the summary for one chunk; BoM 34 bump needs `firebase-common-ktx` removed from app/core/presentation; model name to Remote Config.
 
+## 2026-11-25 — Agent rules: architecture, comments, context hygiene
+- **Branch:** feature/ai-take
+- **Summary:** `developer.md` gets an "Architecture rules" section (modules and allowed feature edges, data/domain/presentation direction, repo interface/impl + `@Binds`, use cases, `Result<T, TRPError>`, MVVM state/events, stateless `…Content`, Hilt scoping, injectable dispatchers, Room as the single source of truth) and a "Comments" section (`/* */`, plain English, no restating). `reviewer.md` checks both, with architecture findings sized minor/major by the cost of the broken rule. `qa.md` points tests at the same comment rules. `workflow.md` + `CLAUDE.md`: the orchestrator suggests `/clear` between unrelated tasks and `/compact` mid-task.
+- **Files:** `.claude/agents/{developer,reviewer,qa}.md`, `.claude/workflow/workflow.md`, `CLAUDE.md`
+- **Review:** n/a (config)
+- **QA:** n/a (config)
+- **Follow-ups:** next `/dev-cycle` run is the first real test of the new reviewer checks.
+
+## 2026-11-25 — developer.md: Compose, coroutines and test-run rules
+- **Branch:** feature/ai-take
+- **Summary:** Adapted a user-supplied proposal to match the codebase. Added: `stateIn(WhileSubscribed(5_000))`, immutable `UiState`, `Screen`/`Content` split with a `modifier` param, lazy-list keys, `derivedStateOf` / deferred reads, edge-to-edge, theme tokens, `contentDescription`, `testTag`, Loading/Success/Error previews, type-safe routes for new graphs only, `@IoDispatcher` (replaces "default to Dispatchers.IO"), `supervisorScope` only for throwing parallel calls, and a module `testDebugUnitTest` run when domain/data/ViewModel code changes. Dropped the "9.5/10" framing and blanket `@Immutable`. Matching checks added to `reviewer.md`.
+- **Files:** `.claude/agents/{developer,reviewer}.md`
+- **Review:** n/a (config)
+- **QA:** n/a (config)
+- **Follow-ups:** `:app` unit tests currently don't compile (in-progress `MediaSource` change), so a developer run touching `:app` will report a test failure until that's fixed.
+
+## 2026-11-25 — reviewer.md rewrite
+- **Branch:** feature/ai-take
+- **Summary:** Merged a user-supplied reviewer prompt with the existing one. Kept from the proposal: `git diff HEAD` (catches staged changes), `git status --short` for new files, a separate Compose section, previews and unhandled error branches. Changed: the review is limited to the Developer's "Files changed" list (the working tree holds unrelated work); the missing-tests check moved to "Notes for QA" because QA writes tests after review; string routes are flagged only in new nav graphs; the report format is kept. `reviewer-task.md` template now carries the file list.
+- **Files:** `.claude/agents/reviewer.md`, `.claude/workflow/templates/reviewer-task.md`
+- **Review:** n/a (config)
+- **QA:** n/a (config)
+- **Follow-ups:** none
+
+## 2026-11-25 — qa.md rewrite
+- **Branch:** feature/ai-take
+- **Summary:** QA now maps every acceptance criterion to a test (or a Gap with a reason), follows a per-layer table (use case / repo impl / ViewModel / mapper / composable), and has coroutine/Flow rules (`MainDispatcherRule`, injected test dispatchers for `@IoDispatcher`, Turbine incl. Loading, collecting `stateIn(WhileSubscribed)` before asserting, virtual time, no sleeps, closing resources). It must never weaken a test, must name the prod change that would fail each key test (without editing prod), and reports failures outside the task as "Pre-existing" without using stash/checkout. Verdicts are defined. Template gains "Modules in scope".
+- **Files:** `.claude/agents/qa.md`, `.claude/workflow/templates/qa-task.md`
+- **Review:** n/a (config)
+- **QA:** n/a (config)
+- **Follow-ups:** none
+
+## 2026-11-25 — Reusable android-app-starter template repo
+- **Branch:** feature/ai-take (no code changes in this repo; new repo at `~/AndroidStudioProjects/android-app-starter`, `git init` only, nothing committed)
+- **Summary:** Pulled the shared parts of this repo's setup into a template for future Play Store apps. Agents keep every coding rule; app-specific bits (module map, allowed feature edges, `Result`/dispatcher names) moved to a per-app `docs/ARCHITECTURE.md`. Added release-safety checks (secrets, logging, new permissions, R8 keep rules) to developer/reviewer. `init.sh` installs it into an Android Studio project, fills `__APP_NAME__`/`__PACKAGE_NAME__`/`__APP_PURPOSE__`, refuses to overwrite and appends `.gitignore`. CI gets an opt-in `internal` job (tag `v*` → Play internal track, draft by default) next to `beta`; Fastlane gets `internal` and `promote_alpha` lanes. `RELEASE_CHECKLIST.md` replaces `Enhancements.md` / `CICD checklist.md`.
+- **Files:** `android-app-starter/{README.md,init.sh,gitignore-additions,snippets/app-build-release.gradle.kts,template/**}`
+- **Review:** n/a (done directly, not via /dev-cycle)
+- **QA:** `init.sh` run on a dummy project under macOS bash 3.2 (25 files, placeholders filled, conflict refusal, bad-package refusal, `.gitignore` dedupe); hook still prompts on `storePassword`; `ruby -c` + YAML parse pass; `bundle exec fastlane lanes` lists all 5 lanes. Not run: the Gradle snippet in a real project, the `internal` job against Play.
+- **Follow-ups:** first real app via `init.sh`; push the starter to GitHub if wanted; NEW itself still uses `Enhancements.md` / `CICD checklist.md` and isn't migrated to the template.
+
 ## 2026-12-06 — AI Take: generator errors as Result + AiError; commit split
 - **Branch:** feature/ai-take
 - **Summary:** Finished the half-done switch of `AiTextGenerator.generate` to `Flow<Result<String, AppError>>` (`:core:ai` didn't compile: `Result` resolved to `kotlin.Result`). `FirebaseAiTextGenerator` wraps chunks in `Result.Success` and turns Firebase exceptions into one terminal item: service disabled / API not configured / permission / bad key → `AiError.ServiceDisabled`, quota → `AiError.QuotaExceeded`, prompt/content blocked → `AiError.Blocked`, anything else → `mapExceptionToResult`. `GetAiTakeUseCase` now emits `Result<AiTake, AppError>` and passes errors through; `MovieReviewsViewModel` shows a message per `AiError` and doesn't overwrite it with Done/empty on completion. Uncommitted work split into commits: TRPError→AppError rename, then AI Take; each built in a clean worktree.
