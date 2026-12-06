@@ -5,7 +5,7 @@ include(":feature:tabs:profile")
 include(":feature:tabs:more")
 
 
-include(":feature:tabs:favourite")
+include(":feature:tabs:usercredentials")
 
 
 include(":feature:tabs:pos")
@@ -45,6 +45,6 @@ include(":feature:tabs:tmdb:presentation")
 include(":feature:tabs:tmdb:reviews")
 include(":feature:tabs:more")
 include(":feature:tabs:profile")
-include(":feature:tabs:favourite")
+include(":feature:tabs:usercredentials")
 include(":feature:tabs:pos")
 include(":core:ai")
