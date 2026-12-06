@@ -15,21 +15,21 @@ sealed interface Either<out L, out R> {
  * Result class to handle the success and error responses
  */
 
-sealed interface Result<out D, out E : TRPError> {
-    data class Success<out D, out E : TRPError>(val data: D) : Result<D, E>
+sealed interface Result<out D, out E : AppError> {
+    data class Success<out D, out E : AppError>(val data: D) : Result<D, E>
 
-    data class Error<out D, out E : TRPError>(val error: E) : Result<D, E>
+    data class Error<out D, out E : AppError>(val error: E) : Result<D, E>
 
-    data class Failure<out D, out E : TRPError>(val failure: TRPFailure) : Result<D, E>
+    data class Failure<out D, out E : AppError>(val failure: AppFailure) : Result<D, E>
 }
 
 /**
  * Extension functions to handle the success response
  */
 
-suspend inline fun <T> Result<T, TRPError>.onSuccess(
+suspend inline fun <T> Result<T, AppError>.onSuccess(
     crossinline action: suspend (T) -> Unit,
-): Result<T, TRPError> {
+): Result<T, AppError> {
     if (this is Result.Success) {
         action(data)
     }
@@ -40,9 +40,9 @@ suspend inline fun <T> Result<T, TRPError>.onSuccess(
  * Extension functions to handle the error response
  */
 
-suspend inline fun <T> Result<T, TRPError>.onError(
-    crossinline action: suspend (TRPError) -> Unit,
-): Result<T, TRPError> {
+suspend inline fun <T> Result<T, AppError>.onError(
+    crossinline action: suspend (AppError) -> Unit,
+): Result<T, AppError> {
     if (this is Result.Error) {
         action(error)
     }
@@ -53,9 +53,9 @@ suspend inline fun <T> Result<T, TRPError>.onError(
  * Extension functions to handle the failure
  */
 
-suspend inline fun <T> Result<T, TRPError>.onFailure(
-    crossinline action: suspend (TRPFailure) -> Unit,
-): Result<T, TRPError> {
+suspend inline fun <T> Result<T, AppError>.onFailure(
+    crossinline action: suspend (AppFailure) -> Unit,
+): Result<T, AppError> {
     if (this is Result.Failure) {
         action(failure)
     }
@@ -66,9 +66,9 @@ suspend inline fun <T> Result<T, TRPError>.onFailure(
  * Extension functions to handle the success response and map the data to another type using the transform function
  */
 
-suspend inline fun <T, R> Result<T, TRPError>.map(
+suspend inline fun <T, R> Result<T, AppError>.map(
     crossinline transform: suspend (T) -> R,
-): Result<R, TRPError> {
+): Result<R, AppError> {
     return when (this) {
         is Result.Success -> Result.Success(transform(data))
         is Result.Error -> Result.Error(error)
@@ -80,9 +80,9 @@ suspend inline fun <T, R> Result<T, TRPError>.map(
  * Extension functions to handle the success response and flatMap the data to another type using the transform function
  */
 
-inline fun <T, R> Result<T, TRPError>.flatMap(
-    crossinline transform: (T) -> Result<R, TRPError>,
-): Result<R, TRPError> {
+inline fun <T, R> Result<T, AppError>.flatMap(
+    crossinline transform: (T) -> Result<R, AppError>,
+): Result<R, AppError> {
     return when (this) {
         is Result.Success -> transform(data)
         is Result.Error -> Result.Error(error)
@@ -94,9 +94,9 @@ inline fun <T, R> Result<T, TRPError>.flatMap(
  * Extension functions to handle the success response and validate the data using the predicate function
  */
 
-inline fun <D> Result<D, TRPError>.validate(
+inline fun <D> Result<D, AppError>.validate(
     crossinline predicate: (D) -> Boolean,
-): Result<D, TRPError> {
+): Result<D, AppError> {
     return when (this) {
         is Result.Success -> if (predicate(data)) this else Result.Error(DataError.BadDataError)
         is Result.Error -> this
@@ -108,10 +108,10 @@ inline fun <D> Result<D, TRPError>.validate(
  * Extension functions to handle the success response and fold the data to another type using the transform function
  */
 
-inline fun <T, R> Result<T, TRPError>.fold(
+inline fun <T, R> Result<T, AppError>.fold(
     onSuccess: (T) -> R,
-    onError: (TRPError) -> R,
-    onFailure: (TRPFailure) -> R,
+    onError: (AppError) -> R,
+    onFailure: (AppFailure) -> R,
 ): R {
     return when (this) {
         is Result.Success -> onSuccess(data)

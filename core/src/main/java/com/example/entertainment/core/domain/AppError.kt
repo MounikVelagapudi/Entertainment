@@ -4,15 +4,15 @@ package com.example.entertainment.core.domain
  * Root Error interface - recoverable.
  * All the errors in the app should implement this interface.
  */
-sealed interface TRPError
+sealed interface AppError
 
 /**
  * Root Failure interface - non-recoverable.
  * All Failures in the app should implement this interface.
  */
-sealed interface TRPFailure : TRPError
+sealed interface AppFailure : AppError
 
-sealed interface RootNetworkError : TRPError, TRPFailure
+sealed interface RootNetworkError : AppError, AppFailure
 
 /**
  * NetworkFailure types - can be recovered even by refresh.
@@ -98,7 +98,7 @@ sealed class APIFailure(
  * BadDataError -> Serialization error, Missing data, Parsing error, Partial data, etc.
  * UnknownError -> For unknown exceptions.
  */
-sealed interface DataError : TRPError {
+sealed interface DataError : AppError {
     data object BadDataError : DataError
 
     data class BadDataErrorWithMessage(val message: String) : DataError
@@ -116,7 +116,7 @@ sealed interface DataError : TRPError {
  * DataFailure -> Data failures.
  * UnknownFailure -> Unknown failures.
  */
-sealed interface DataFailure : TRPFailure {
+sealed interface DataFailure : AppFailure {
     data class UnknownFailure(val exception: Exception) : DataFailure
 }
 
@@ -125,7 +125,7 @@ sealed interface DataFailure : TRPFailure {
  * ValidationError -> Validation errors.
  * UnknownError -> Unknown errors.
  */
-sealed interface BusinessError : TRPError {
+sealed interface BusinessError : AppError {
     data class ValidationError(val message: String) : BusinessError
 
     data class UnknownError(val message: String) : BusinessError

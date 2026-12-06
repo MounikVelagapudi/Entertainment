@@ -2,7 +2,7 @@ package com.example.toprated
 
 import com.example.entertainment.core.domain.Resource
 import com.example.entertainment.core.domain.Result
-import com.example.entertainment.core.domain.TRPError
+import com.example.entertainment.core.domain.AppError
 import com.example.toprated.domain.TopRatedDomainModel
 import com.example.toprated.domain.TopRatedMovie
 import com.example.toprated.domain.TopRatedRepo
@@ -20,7 +20,7 @@ class TopRatedUseCaseBuilder {
         every { topRatedRepo.observeTopRated() } returns flowOf(*emissions)
     }
 
-    fun withRefreshResult(page: Int, result: Result<TopRatedDomainModel, TRPError>) = apply {
+    fun withRefreshResult(page: Int, result: Result<TopRatedDomainModel, AppError>) = apply {
         coEvery { topRatedRepo.refreshTopRatedApi(page) } returns result
     }
 

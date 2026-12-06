@@ -9,7 +9,7 @@ import com.example.entertainment.core.data.networking.mappedApiCall
 import com.example.entertainment.core.di.IoDispatcher
 import com.example.entertainment.core.domain.Resource
 import com.example.entertainment.core.domain.Result
-import com.example.entertainment.core.domain.TRPError
+import com.example.entertainment.core.domain.AppError
 import com.example.entertainment.core.home.HomeScreenApi
 import com.example.trending.domain.TrendingMovie
 import com.example.trending.domain.TrendingMoviesDomainModel
@@ -37,7 +37,7 @@ class TrendingRepoImpl @Inject constructor(
         domainId = { it.id },
     )
 
-    override suspend fun refreshTrendingMovie(): Result<TrendingMoviesDomainModel, TRPError> {
+    override suspend fun refreshTrendingMovie(): Result<TrendingMoviesDomainModel, AppError> {
         val result = mappedApiCall(
             mapper = mapper,
             execute = { api.getTrendingMovies() }
