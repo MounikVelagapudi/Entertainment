@@ -66,6 +66,14 @@ Append-only. One entry per `/dev-cycle` task, newest at the bottom. Format: `.cl
 - **QA:** PASS — 30 new tests (trimmer, prompt builder, parser, use case, VM states) with a `FakeAiTextGenerator`; `./gradlew assembleDebug lintDebug testDebugUnitTest --continue` → 305 tests, 0 failed, lint clean
 - **Follow-ups:** user enables Firebase AI Logic (Gemini Developer API) in the console, then checks on a device/emulator; App Check (Play Integrity + debug provider) before sharing a build; a half-streamed label (e.g. "LOV") can flash at the end of the summary for one chunk; BoM 34 bump needs `firebase-common-ktx` removed from app/core/presentation; model name to Remote Config.
 
+## 2026-11-12 — Details screen reads the cache of the tapped section
+- **Branch:** feature/ai-take
+- **Summary:** The user added `MediaSource` to `MediaResults` and narrowed the tap callback to `(id, source)`. Claude finished the wiring: the details route is now `screen2/{mediaId}?source={source}`, where `source` is optional so the id-only push deep link still works. Ids parse with `toIntOrNull` and pop back if bad (on details and reviews). The source parses with `entries.find`. `MediaDetailsViewModel.loadCachedData(id, source)` picks the cache with an exhaustive `when`, and a null source tries every cache. A single `MediaItem.toMediaResults` mapper replaces the Popular-only one.
+- **Files:** `app/.../MainActivity.kt`, `app/.../detailsScreen/{MediaDetailScreen,MediaDetailsViewModel}.kt`
+- **Review:** n/a (done directly, not via /dev-cycle)
+- **QA:** `:app:compileDebugKotlin` passes. Unit tests don't compile yet: the test builder and data are still being updated for `MediaSource` and the new use-case params.
+- **Follow-ups:** move id/source into `SavedStateHandle` and load in `init`; remove the `Log.d("POPULAR_ID")` in `OfflineFirstCache`; unused `MediaStore`/`MediaResults`/`PopularMovieEntity` imports; `HomeScreenContent.kt` sits in the default package.
+
 ## 2026-11-17 — CI/CD setup steps added to interview prep
 - **Branch:** feature/ai-take (no code changes in this repo)
 - **Summary:** Added a "Walk me through how you set up CI/CD on the TMDB app, step by step" Q to `01-STUDY.md` §12. It covers the 12 steps across Phase 1 (Gradle CI) and Phase 2 (Fastlane), the 3 local failures and their fixes, Phase 3 as planned work, pitfalls and follow-ups. Source is `CICD checklist.md`, checked against the real `android.yml` / `Fastfile` / `Gemfile`. Added a 3-line brief pointing to it in `1_PRE_INTERVIEW_LOOKUP.md` §11.2.

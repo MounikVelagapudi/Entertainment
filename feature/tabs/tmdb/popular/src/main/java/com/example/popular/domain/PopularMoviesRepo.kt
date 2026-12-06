@@ -14,6 +14,6 @@ interface PopularMoviesRepo {
        there's more to load -- the combined list itself only ever comes from observePopularMovies(). */
     suspend fun refreshPopularMovies(page: Int): Result<PopularMoviesDomainModel, AppError>
 
-    suspend fun getById(id: Int): PopularMovie
+    suspend fun getById(id: Int): PopularMovie?
 
 }

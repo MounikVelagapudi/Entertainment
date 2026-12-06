@@ -37,7 +37,7 @@ class PopularMoviesRepoImpl @Inject constructor(
         domainId = { it.id },
     )
 
-    override  fun observePopularMovies(): Flow<Resource<PopularMoviesDomainModel>> =
+    override fun observePopularMovies(): Flow<Resource<PopularMoviesDomainModel>> =
         cache.observe().map { resource ->
             when (resource) {
                 is Resource.Loading -> Resource.Loading
@@ -79,7 +79,6 @@ class PopularMoviesRepoImpl @Inject constructor(
     }
 
 
-    override suspend fun getById(id: Int): PopularMovie {
-        TODO("Not yet implemented")
-    }
+    override suspend fun getById(id: Int) = cache.getById(id)
+
 }

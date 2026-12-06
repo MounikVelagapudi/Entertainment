@@ -79,9 +79,8 @@ class TrendingRepoImpl @Inject constructor(
             }
         }
 
-    override suspend fun getById(): TrendingMoviesDomainModel? {
-        TODO("Not yet implemented")
-    }
+    override suspend fun getById(id: Int) = cache.getById(id)
+
 }
 
 

@@ -15,14 +15,17 @@ import com.example.entertainment.core.domain.Result
 import com.example.entertainment.core.presentation.reusable_components.MediaResults
 import com.example.entertainment.core.presentation.reusable_components.MediaUIModel
 import com.example.entertainment.core.home.MediaListDomainModel
+import com.example.entertainment.core.presentation.reusable_components.MediaSource
 import com.example.entertainment.home.omdb.OmDbUiState
-import com.example.popular.domain.GetPopularMovieUseCase
+import com.example.popular.domain.PopularMovieUseCase
 import com.example.popular.domain.PopularMovie
 import com.example.presentation.presentation.sync.HomeSyncWorker
 import com.example.toprated.domain.TopRatedUseCase
 import com.example.trending.domain.TrendingUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -47,7 +50,7 @@ interface MediaEvents {
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val trendingUseCase: TrendingUseCase,
-    private val popularMovieUseCase: GetPopularMovieUseCase,
+    private val popularMovieUseCase: PopularMovieUseCase,
     private val topRatedUseCase: TopRatedUseCase,
     private val workManager: WorkManager,
     val savedStateHandle: SavedStateHandle
@@ -72,6 +75,9 @@ class HomeViewModel @Inject constructor(
             request
         )
     }
+
+    // Take care of race conditions and making sure to cancel the ongoing job, before starting a new one
+    private var loadJob: Job? = null
 
     fun cancelHomeSync() {
         workManager.cancelUniqueWork(HomeSyncWorker.UNIQUE_WORK_NAME)
@@ -103,7 +109,12 @@ class HomeViewModel @Inject constructor(
         trendingUseCase.observe().map { resource ->
             when (resource) {
                 is Resource.Loading -> MediaSectionUiState.Loading
-                is Resource.Success -> MediaSectionUiState.Success(resource.data.toMediaUiModel())
+                is Resource.Success -> MediaSectionUiState.Success(
+                    resource.data.toMediaUiModel(
+                        MediaSource.TRENDING
+                    )
+                )
+
                 is Resource.Error -> MediaSectionUiState.Error(resource.message)
             }
         }.stateIn(
@@ -119,7 +130,12 @@ class HomeViewModel @Inject constructor(
             .map { resource ->
                 when (resource) {
                     is Resource.Loading -> MediaSectionUiState.Loading
-                    is Resource.Success -> MediaSectionUiState.Success(resource.data.toMediaUiModel())
+                    is Resource.Success -> MediaSectionUiState.Success(
+                        resource.data.toMediaUiModel(
+                            MediaSource.POPULAR
+                        )
+                    )
+
                     is Resource.Error -> MediaSectionUiState.Error(resource.message)
                 }
             }.stateIn(
@@ -133,7 +149,12 @@ class HomeViewModel @Inject constructor(
             .map { resource ->
                 when (resource) {
                     is Resource.Loading -> MediaSectionUiState.Loading
-                    is Resource.Success -> MediaSectionUiState.Success(resource.data.toMediaUiModel())
+                    is Resource.Success -> MediaSectionUiState.Success(
+                        resource.data.toMediaUiModel(
+                            MediaSource.TOPRATED
+                        )
+                    )
+
                     is Resource.Error -> MediaSectionUiState.Error(resource.message)
                 }
             }
@@ -223,8 +244,10 @@ class HomeViewModel @Inject constructor(
     * since lastLoadedAt starts out null.
     * */
     fun onScreenEntered() {
+        loadJob?.cancel()
         if (!shouldRefresh()) return
-        viewModelScope.launch {
+
+        loadJob = viewModelScope.launch {
             loadAll()
         }
     }
@@ -302,7 +325,7 @@ class HomeViewModel @Inject constructor(
     }
 }
 
-fun MediaListDomainModel.toMediaUiModel(): MediaUIModel {
+fun MediaListDomainModel.toMediaUiModel(mediaSource: MediaSource): MediaUIModel {
     return MediaUIModel(
         totalResults = totalResults,
         totalPages = totalPages,
@@ -315,7 +338,8 @@ fun MediaListDomainModel.toMediaUiModel(): MediaUIModel {
                     imageUrl = it.posterPath,
                     ratings = it.voteAverage,
                     id = it.id,
-                    overview = (it as? PopularMovie)?.overview
+                    overview = (it as? PopularMovie)?.overview,
+                    mediaSource = mediaSource
                 )
             }
     )

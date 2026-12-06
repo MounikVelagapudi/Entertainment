@@ -31,6 +31,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.entertainment.core.presentation.reusable_components.MediaResults
+import com.example.entertainment.core.presentation.reusable_components.MediaSource
 import com.example.entertainment.detailsScreen.MediaDetailScreen
 import com.example.entertainment.favourite.DiscoverScreen
 import com.example.entertainment.pos.presentation.PosScreen
@@ -85,8 +86,9 @@ class MainActivity : ComponentActivity() {
 private const val ROUTE_MAIN = "main"
 
 private const val ARG_MEDIA_ID = "mediaId"
+private const val ARG_SOURCE = "source"
 private const val ROUTE_SCREEN2_BASE = "screen2"
-private const val ROUTE_SCREEN2 = "$ROUTE_SCREEN2_BASE/{$ARG_MEDIA_ID}"
+private const val ROUTE_SCREEN2 = "$ROUTE_SCREEN2_BASE/{$ARG_MEDIA_ID}?$ARG_SOURCE={$ARG_SOURCE}"
 private const val ROUTE_REVIEWS_BASE = "reviews"
 private const val ROUTE_REVIEWS = "$ROUTE_REVIEWS_BASE/{$ARG_MEDIA_ID}"
 
@@ -112,46 +114,56 @@ fun EntertainmentApp(
     NavHost(navController = navController, startDestination = ROUTE_MAIN) {
         composable(ROUTE_MAIN) {
             MainTabsScreen(
-                onNavigateToScreen2 = { mediaResult ->
-                    /* If mediaResult.id can contain special characters, wrap it in Uri.encode(...). */
-                    navController.navigate("$ROUTE_SCREEN2_BASE/${mediaResult.id}")
+                onNavigateToScreen2 = { id, mediaSource ->
+                    navController.navigate("$ROUTE_SCREEN2_BASE/$id?$ARG_SOURCE=${mediaSource.name}")
                 }
             )
         }
         composable(
             route = ROUTE_SCREEN2,
             arguments = listOf(
-                navArgument(ARG_MEDIA_ID) { type = NavType.StringType }
+                navArgument(ARG_MEDIA_ID) { type = NavType.StringType },
+                navArgument(ARG_SOURCE) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
             )
         ) { backStackEntry ->
-            val mediaId = backStackEntry.arguments?.getString(ARG_MEDIA_ID)?.toIntOrNull()
+            val args = backStackEntry.arguments
+            val mediaId = args?.getString(ARG_MEDIA_ID)?.toIntOrNull()
             if (mediaId == null) {
                 LaunchedEffect(Unit) { navController.popBackStack() }
                 return@composable
             }
+            val mediaSource = args.getString(ARG_SOURCE)
+                ?.let { raw -> MediaSource.entries.find { it.name == raw } }
 
             MediaDetailScreen(
                 mediaId = mediaId,
+                mediaSource = mediaSource,
                 onBackClick = { navController.popBackStack() },
                 onReviewsClick = {
-                    navController.navigate("$ROUTE_REVIEWS_BASE/$mediaId") { launchSingleTop = true }
+                    navController.navigate("$ROUTE_REVIEWS_BASE/$mediaId") {
+                        launchSingleTop = true
+                    }
                 }
             )
         }
         composable(
             route = ROUTE_REVIEWS,
             arguments = listOf(
-                navArgument(ARG_MEDIA_ID) { type = NavType.IntType }
+                navArgument(ARG_MEDIA_ID) { type = NavType.StringType }
             )
         ) { backStackEntry ->
-            val args = backStackEntry.arguments
-            if (args == null || !args.containsKey(ARG_MEDIA_ID)) {
+            val movieId = backStackEntry.arguments?.getString(ARG_MEDIA_ID)?.toIntOrNull()
+            if (movieId == null) {
                 LaunchedEffect(Unit) { navController.popBackStack() }
                 return@composable
             }
 
             MovieReviewsScreen(
-                movieId = args.getInt(ARG_MEDIA_ID),
+                movieId = movieId,
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -159,7 +171,7 @@ fun EntertainmentApp(
 }
 
 @Composable
-fun MainTabsScreen(onNavigateToScreen2: (MediaResults) -> Unit) {
+fun MainTabsScreen(onNavigateToScreen2: (Int, MediaSource) -> Unit) {
     var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.HOME) }
 
     NavigationSuiteScaffold(

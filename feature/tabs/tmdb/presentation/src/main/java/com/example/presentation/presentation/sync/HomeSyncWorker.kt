@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.example.popular.domain.GetPopularMovieUseCase
+import com.example.popular.domain.PopularMovieUseCase
 import com.example.toprated.domain.TopRatedUseCase
 import com.example.trending.domain.TrendingUseCase
 import dagger.assisted.Assisted
@@ -27,7 +27,7 @@ class HomeSyncWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val trendingUseCase: TrendingUseCase,
-    private val popularMovieUseCase: GetPopularMovieUseCase,
+    private val popularMovieUseCase: PopularMovieUseCase,
     private val topRatedUseCase: TopRatedUseCase,
 ) : CoroutineWorker(context, params) {
 

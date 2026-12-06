@@ -2,9 +2,12 @@ package com.example.entertainment.detailsScreen
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.entertainment.core.home.MediaItem
 import com.example.entertainment.core.presentation.reusable_components.MediaResults
-import com.example.toprated.domain.TopRatedMovie
+import com.example.entertainment.core.presentation.reusable_components.MediaSource
+import com.example.popular.domain.PopularMovieUseCase
 import com.example.toprated.domain.TopRatedUseCase
+import com.example.trending.domain.TrendingUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,31 +16,43 @@ import javax.inject.Inject
 
 @HiltViewModel
 class MediaDetailsViewModel @Inject constructor(
-    private val topRatedUseCase: TopRatedUseCase,
+    private val popularMovieUseCase: PopularMovieUseCase,
+    private val getTopRatedUseCase: TopRatedUseCase,
+    private val getTrendingUseCase: TrendingUseCase,
 ) : ViewModel() {
 
-    val _mediaDetailsUiState = MutableStateFlow<MediaDetailsUiState>(MediaDetailsUiState.Loading)
+    private val mediaDetailsUiState = MutableStateFlow<MediaDetailsUiState>(MediaDetailsUiState.Loading)
 
-    val mediaDetailsUiState = _mediaDetailsUiState.asStateFlow()
+    val detailsUiState = mediaDetailsUiState.asStateFlow()
 
-    fun loadCachedData(id: Int) {
+    fun loadCachedData(id: Int, source: MediaSource? = null) {
         viewModelScope.launch {
-            /* TopRated's repo only for now -- Trending/Popular have no lookup yet. */
-            val topRatedMatch = topRatedUseCase.getById(id)?.toMediaResults()
-
-            _mediaDetailsUiState.value = topRatedMatch
+            mediaDetailsUiState.value = findById(id, source)
                 ?.let { MediaDetailsUiState.Success(it) }
                 ?: MediaDetailsUiState.Error("Failure")
         }
     }
+
+    /* Null source = push deep link, which only knows the id -- try every cache. */
+    private suspend fun findById(id: Int, source: MediaSource?): MediaResults? = when (source) {
+        MediaSource.POPULAR -> popularMovieUseCase.getById(id)
+            ?.let { it.toMediaResults(MediaSource.POPULAR, it.overview) }
+        MediaSource.TOPRATED -> getTopRatedUseCase.getById(id)
+            ?.toMediaResults(MediaSource.TOPRATED)
+        MediaSource.TRENDING -> getTrendingUseCase.getById(id)
+            ?.let { it.toMediaResults(MediaSource.TRENDING, it.overview) }
+        null -> MediaSource.entries.firstNotNullOfOrNull { findById(id, it) }
+    }
 }
 
-private fun TopRatedMovie.toMediaResults(): MediaResults = MediaResults(
+private fun MediaItem.toMediaResults(source: MediaSource, overview: String? = null) = MediaResults(
     title = title,
     releaseDate = releaseDate,
     imageUrl = posterPath,
     id = id,
-    ratings = voteAverage
+    ratings = voteAverage,
+    overview = overview,
+    mediaSource = source,
 )
 
 sealed interface MediaDetailsUiState {

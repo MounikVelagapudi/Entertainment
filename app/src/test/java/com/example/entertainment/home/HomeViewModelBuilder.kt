@@ -8,7 +8,7 @@ import com.example.entertainment.core.domain.AppError
 import com.example.entertainment.testdata.aPopularPage
 import com.example.entertainment.testdata.aTopRatedPage
 import com.example.entertainment.testdata.aTrendingPage
-import com.example.popular.domain.GetPopularMovieUseCase
+import com.example.popular.domain.PopularMovieUseCase
 import com.example.popular.domain.PopularMoviesDomainModel
 import com.example.presentation.presentation.HomeViewModel
 import com.example.toprated.domain.TopRatedDomainModel
@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class HomeViewModelBuilder {
 
     val trendingUseCase = mockk<TrendingUseCase>()
-    val popularMovieUseCase = mockk<GetPopularMovieUseCase>()
+    val popularMovieUseCase = mockk<PopularMovieUseCase>()
     val topRatedUseCase = mockk<TopRatedUseCase>()
 
     /* Relaxed: init{} schedules periodic sync, which these tests don't care about. */
