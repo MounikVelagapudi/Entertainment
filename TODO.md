@@ -1,7 +1,7 @@
 # TODO
 
-## 2. Implement Enhancements.md
-Follow the rollout checklist in [Enhancements.md](Enhancements.md#10-rollout-checklist).
+## 2. Implement the CI/CD plan (CICD_FASTLANE_PLAN.md)
+Follow the rollout checklist in `CICD_FASTLANE_PLAN.md` §10 (interview-prep notes, `2.0/`).
 - [ ] Fastlane installed with Bundler; lanes: `test`, `build_for_test_lab`, `beta`, `internal`
 - [ ] Release keystore and a `signingConfig` that reads from environment variables
 - [ ] `versionCode` passed in from CI
@@ -33,7 +33,7 @@ A pipeline that costs $0, so it can run before any paid setup (Play account, Tes
 - [ ] Upload test reports as artifacts; require the PR job to pass before merging
 
 ## 4. Firebase Test Lab test flows (device + OS setup)
-Answers to the interview questions on flaky and device-specific failures: [Enhancements.md §8](Enhancements.md#8-firebase-test-lab).
+Answers to the interview questions on flaky and device-specific failures: `CICD_FASTLANE_PLAN.md` §8 (interview-prep notes, `2.0/`).
 The Firebase project already exists (`app/google-services.json`), so Test Lab just needs turning on.
 
 ### Process
