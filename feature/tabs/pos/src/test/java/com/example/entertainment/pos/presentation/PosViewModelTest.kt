@@ -13,6 +13,8 @@ import com.example.entertainment.pos.testdata.TestProducts.POPCORN
 import com.example.entertainment.pos.testdata.TestProducts.SODA
 import com.example.entertainment.pos.testdata.UNKNOWN_BARCODE
 import com.example.entertainment.pos.testdata.aCartLine
+import com.example.entertainment.pos.fakes.FakeMerchantBackend
+import com.example.entertainment.pos.testdata.aPaymentSdkSuccess
 import com.example.entertainment.pos.testdata.anApprovedPayment
 import com.example.entertainment.pos.testdata.anOfflineCardPayment
 import kotlinx.coroutines.CompletableDeferred
@@ -28,6 +30,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import com.paymentsdk.api.PaymentResult as SdkPaymentResult
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PosViewModelTest {
@@ -429,5 +432,128 @@ class PosViewModelTest {
             assertNull(awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `payment sdk saves the draft first and asks the screen to open checkout`() = runTest {
+        val vm = given.build(this)
+        scan(vm)
+        vm.onPaymentMethodSelected(PaymentMethod.PAYMENT_SDK)
+        pay(vm)
+
+        val draft = repository.saved.value.single()
+        assertEquals(SyncStatus.AWAITING_PAYMENT, draft.status)
+        assertEquals(SdkCheckoutRequest(draft.id, FakeMerchantBackend.clientSecret(draft.id)), vm.uiState.value.sdkCheckout)
+        assertTrue(vm.uiState.value.isPaying)
+        assertTrue(payments.requests.isEmpty())
+
+        vm.onSdkCheckoutLaunched(); advanceUntilIdle()
+        assertNull(vm.uiState.value.sdkCheckout)
+    }
+
+    @Test
+    fun `payment sdk success completes the sale, logs credits and opens the receipt`() = runTest {
+        val vm = given.withServerPaid().build(this)
+        scan(vm)
+        vm.onPaymentMethodSelected(PaymentMethod.PAYMENT_SDK)
+        pay(vm)
+        vm.onPaymentSdkResult(aPaymentSdkSuccess(orderId = "tx-0")); advanceUntilIdle()
+
+        val sale = repository.saved.value.single()
+        assertEquals(SyncStatus.PENDING, sale.status)
+        assertEquals("txn_1", sale.paymentReference)
+        assertTrue("tx-0" to "CREDITS_EARNED" in repository.events)
+        assertEquals("tx-0", vm.uiState.value.navigateToReceipt)
+        assertTrue(vm.uiState.value.cart.isEmpty())
+        assertFalse(vm.uiState.value.isPaying)
+    }
+
+    @Test
+    fun `cancelling payment sdk discards the draft and keeps the cart`() = runTest {
+        val vm = given.build(this)
+        scan(vm)
+        vm.onPaymentMethodSelected(PaymentMethod.PAYMENT_SDK)
+        pay(vm)
+        vm.onPaymentSdkResult(SdkPaymentResult.Cancelled); advanceUntilIdle()
+
+        assertTrue(repository.saved.value.isEmpty())
+        assertEquals("Customer cancelled PaymentSDK checkout", vm.uiState.value.paymentError)
+        assertEquals(1, vm.uiState.value.cart.size)
+        assertFalse(vm.uiState.value.isPaying)
+    }
+
+    @Test
+    fun `payment sdk success after process death still completes the right sale`() = runTest {
+        val before = given.withServerPaid().build(this)
+        scan(before)
+        before.onPaymentMethodSelected(PaymentMethod.PAYMENT_SDK)
+        pay(before)
+
+        /* A fresh ViewModel has no pending sale id; the order id in the result is enough. */
+        val after = given.build(this)
+        after.onPaymentSdkResult(aPaymentSdkSuccess(orderId = "tx-0")); advanceUntilIdle()
+
+        assertEquals(SyncStatus.PENDING, repository.saved.value.single().status)
+    }
+
+    @Test
+    fun `payment sdk with no credits logs no credits event`() = runTest {
+        val vm = given.withServerPaid().build(this)
+        scan(vm)
+        vm.onPaymentMethodSelected(PaymentMethod.PAYMENT_SDK)
+        pay(vm)
+        vm.onPaymentSdkResult(aPaymentSdkSuccess(orderId = "tx-0", creditsEarned = 0)); advanceUntilIdle()
+
+        assertFalse(repository.events.any { it.second == "CREDITS_EARNED" })
+    }
+
+    @Test
+    fun `payment sdk uses the server's price and stops if it differs from the cart`() = runTest {
+        val vm = given.withServerPrice(1).build(this)
+        scan(vm)
+        vm.onPaymentMethodSelected(PaymentMethod.PAYMENT_SDK)
+        pay(vm)
+
+        assertTrue(repository.saved.value.isEmpty())
+        assertNull(vm.uiState.value.sdkCheckout)
+        assertEquals("Prices changed, please rescan", vm.uiState.value.paymentError)
+    }
+
+    @Test
+    fun `payment sdk discards the draft when the backend can't start a payment`() = runTest {
+        val vm = given.withBackendDown().build(this)
+        scan(vm)
+        vm.onPaymentMethodSelected(PaymentMethod.PAYMENT_SDK)
+        pay(vm)
+
+        assertTrue(repository.saved.value.isEmpty())
+        assertEquals("Couldn't reach the server, try again", vm.uiState.value.paymentError)
+        assertFalse(vm.uiState.value.isPaying)
+    }
+
+    @Test
+    fun `payment sdk success the server didn't record keeps the draft and opens no receipt`() = runTest {
+        val vm = given.build(this)
+        scan(vm)
+        vm.onPaymentMethodSelected(PaymentMethod.PAYMENT_SDK)
+        pay(vm)
+        vm.onPaymentSdkResult(aPaymentSdkSuccess(orderId = "tx-0")); advanceUntilIdle()
+
+        assertEquals(SyncStatus.AWAITING_PAYMENT, repository.saved.value.single().status)
+        assertNull(vm.uiState.value.navigateToReceipt)
+        assertEquals("Payment not confirmed by the server. Check Activity.", vm.uiState.value.paymentError)
+    }
+
+    @Test
+    fun `payment sdk cancel after the server took the money still completes the sale`() = runTest {
+        val vm = given.withServerPaid(transactionId = "txn_server").build(this)
+        scan(vm)
+        vm.onPaymentMethodSelected(PaymentMethod.PAYMENT_SDK)
+        pay(vm)
+        vm.onPaymentSdkResult(SdkPaymentResult.Cancelled); advanceUntilIdle()
+
+        val sale = repository.saved.value.single()
+        assertEquals(SyncStatus.PENDING, sale.status)
+        assertEquals("txn_server", sale.paymentReference)
     }
 }

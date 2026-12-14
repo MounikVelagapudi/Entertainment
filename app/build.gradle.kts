@@ -110,6 +110,7 @@ dependencies {
     implementation(project(":feature:tabs:profile"))
     implementation(project(":feature:tabs:usercredentials"))
     implementation(project(":feature:tabs:pos"))
+    implementation(libs.paymentsdk)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

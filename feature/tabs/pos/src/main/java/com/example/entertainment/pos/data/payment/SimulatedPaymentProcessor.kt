@@ -65,6 +65,9 @@ class SimulatedPaymentProcessor @Inject constructor(
 
             PaymentMethod.PAYPAL ->
                 charge(request.idempotencyKey, PaymentDto("paypal", request.amountCents))
+
+            /* Charged inside the SDK's checkout UI; PosViewModel completes the sale from its result. */
+            PaymentMethod.PAYMENT_SDK -> PaymentResult.Error("PaymentSDK payments are taken in its checkout screen")
         }
     }
 
@@ -81,6 +84,7 @@ class SimulatedPaymentProcessor @Inject constructor(
         amountCents: Long,
         idempotencyKey: String,
     ): RefundResult {
+        if (method == PaymentMethod.PAYMENT_SDK) return RefundResult.Error("PaymentSDK doesn't support refunds yet")
         if (method == PaymentMethod.CASH || paymentReference == null) {
             return RefundResult.Refunded("CASH-REFUND-" + UUID.randomUUID().toString().take(8))
         }

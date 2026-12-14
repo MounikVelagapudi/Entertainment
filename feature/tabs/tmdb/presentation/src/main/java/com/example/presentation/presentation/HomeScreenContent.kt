@@ -1,3 +1,5 @@
+package com.example.presentation.presentation
+
 import android.widget.Space
 import com.example.presentation.presentation.HomeViewModel
 import com.example.presentation.presentation.MediaSectionUiState

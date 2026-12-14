@@ -76,9 +76,9 @@ class PosModelsTest {
     }
 
     @Test
-    fun `given payment methods then only stripe online and paypal need the network`() {
+    fun `given payment methods then only stripe online, paypal and payment sdk need the network`() {
         assertEquals(
-            setOf(PaymentMethod.STRIPE_ONLINE, PaymentMethod.PAYPAL),
+            setOf(PaymentMethod.STRIPE_ONLINE, PaymentMethod.PAYPAL, PaymentMethod.PAYMENT_SDK),
             PaymentMethod.entries.filter { it.requiresNetwork }.toSet(),
         )
     }

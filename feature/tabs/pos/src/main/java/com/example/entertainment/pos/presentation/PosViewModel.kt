@@ -3,10 +3,12 @@ package com.example.entertainment.pos.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.entertainment.pos.domain.BarcodeScanner
+import com.example.entertainment.pos.domain.MerchantBackend
 import com.example.entertainment.pos.domain.NetworkMonitor
 import com.example.entertainment.pos.domain.PaymentProcessor
 import com.example.entertainment.pos.domain.PosRepository
 import com.example.entertainment.pos.domain.ProductCatalog
+import com.example.entertainment.pos.domain.ServerPaymentStatus
 import com.example.entertainment.pos.domain.model.CartLine
 import com.example.entertainment.pos.domain.model.PaymentMethod
 import com.example.entertainment.pos.domain.model.PaymentRequest
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.paymentsdk.api.PaymentResult as SdkPaymentResult
 
 @HiltViewModel
 class PosViewModel @Inject constructor(
@@ -29,10 +32,13 @@ class PosViewModel @Inject constructor(
     private val catalog: ProductCatalog,
     private val repository: PosRepository,
     private val payments: PaymentProcessor,
+    private val merchantBackend: MerchantBackend,
     networkMonitor: NetworkMonitor,
 ) : ViewModel() {
 
     private val localState = MutableStateFlow(PosUiState())
+
+    private var pendingSdkSaleId: String? = null
 
     val uiState: StateFlow<PosUiState> =
         combine(
@@ -86,7 +92,74 @@ class PosViewModel @Inject constructor(
             localState.update { it.copy(awaitingPayPalApproval = true, paymentError = null) }
             return
         }
+        if (state.paymentMethod == PaymentMethod.PAYMENT_SDK) {
+            startSdkCheckout(state)
+            return
+        }
         pay(state)
+    }
+
+    fun onSdkCheckoutLaunched() = localState.update { it.copy(sdkCheckout = null) }
+
+    fun onPaymentSdkResult(result: SdkPaymentResult) {
+        /* Success carries the order id, so this still works if the process died while checkout was open. */
+        val saleId = (result as? SdkPaymentResult.Success)?.orderId?.takeIf { it.isNotEmpty() } ?: pendingSdkSaleId ?: return
+        pendingSdkSaleId = null
+
+        viewModelScope.launch {
+            try {
+                /* The server decides, not the SDK result: catches a faked success and a lost one. */
+                when (val status = merchantBackend.paymentStatus(saleId)) {
+                    is ServerPaymentStatus.Paid -> {
+                        repository.completePayment(saleId, PaymentResult.Approved(status.transactionId, status.cardLast4))
+                        val credits = (result as? SdkPaymentResult.Success)?.creditsEarned ?: 0
+                        if (credits > 0) repository.logEvent(saleId, "CREDITS_EARNED", "Customer earned $credits credits")
+                        localState.update {
+                            it.copy(cart = emptyList(), isPaying = false, scanMessage = null, navigateToReceipt = saleId)
+                        }
+                    }
+                    ServerPaymentStatus.NotPaid -> when (val posResult = result.toPosPaymentResult()) {
+                        /* SDK says paid, server says no: keep the row for reconciliation, don't trust either blindly. */
+                        is PaymentResult.Approved -> localState.update {
+                            it.copy(isPaying = false, paymentError = "Payment not confirmed by the server. Check Activity.")
+                        }
+                        is PaymentResult.Declined -> fail(saleId, "Declined: ${posResult.reason}")
+                        is PaymentResult.Error -> fail(saleId, posResult.message)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                /* Couldn't confirm or save: the AWAITING_PAYMENT row stays for reconciliation. */
+                localState.update { it.copy(isPaying = false, paymentError = "Couldn't confirm the payment. Check Activity.") }
+            }
+        }
+    }
+
+    /* Same "row first, charge second" rule as pay(): the draft exists before the SDK takes any money. */
+    private fun startSdkCheckout(state: PosUiState) {
+        localState.update { it.copy(isPaying = true, paymentError = null) }
+        viewModelScope.launch {
+            try {
+                val draft = repository.createDraft(state.cart, PaymentMethod.PAYMENT_SDK)
+                val session = runCatching { merchantBackend.createPaymentSession(draft.id, state.cart) }.getOrElse {
+                    if (it is CancellationException) throw it
+                    fail(draft.id, "Couldn't reach the server, try again")
+                    return@launch
+                }
+                /* The server's price wins; a mismatch means our local catalog is stale. */
+                if (session.amountCents != draft.totalCents) {
+                    fail(draft.id, "Prices changed, please rescan")
+                    return@launch
+                }
+                pendingSdkSaleId = draft.id
+                localState.update { it.copy(sdkCheckout = SdkCheckoutRequest(draft.id, session.clientSecret)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                localState.update { it.copy(isPaying = false, paymentError = "Couldn't save sale, try again") }
+            }
+        }
     }
 
     fun onPayPalApproved() {

@@ -18,6 +18,8 @@ data class PosUiState(
     val pendingSyncCount: Int = 0,
     /* CONFLICT + FAILED + stuck AWAITING_PAYMENT -- sales a person has to look at. */
     val needsAttentionCount: Int = 0,
+    /* One-shot: the screen opens PaymentSDK checkout for this draft, then clears it. */
+    val sdkCheckout: SdkCheckoutRequest? = null,
     /* One-shot: set after a sale is saved, cleared once the screen has navigated. */
     val navigateToReceipt: String? = null,
 ) {
@@ -25,4 +27,8 @@ data class PosUiState(
     val itemCount: Int get() = cart.sumOf { it.quantity }
 
     fun isAvailable(method: PaymentMethod) = isOnline || !method.requiresNetwork
+}
+
+data class SdkCheckoutRequest(val saleId: String, val clientSecret: String) {
+    override fun toString() = "SdkCheckoutRequest(saleId=$saleId)"
 }
