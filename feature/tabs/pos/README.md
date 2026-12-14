@@ -137,7 +137,7 @@ airplane mode off. The first sale syncs and the second goes to CONFLICT.
 ## PaymentSDK (in-house card checkout)
 
 The **PaymentSDK** chip is a real integration of the in-house SDK from `~/AndroidStudioProjects/PaymentSDK`,
-consumed as a **versioned dependency** (`com.paymentsdk:paymentsdk:1.5.0` from `mavenLocal`), like a partner team would.
+consumed as a **versioned dependency** (`com.paymentsdk:paymentsdk:2.0.0` from GitHub Packages), like a partner team would.
 Interview write-up: `PAYMENT_INTENTS_AND_TOKENS_FAQ.md` in the interview-prep notes (`ii-mobile-android/inter-prep-android-dev/2.0/`).
 
 **Rule: the server decides the amount, the app only pays it.**
