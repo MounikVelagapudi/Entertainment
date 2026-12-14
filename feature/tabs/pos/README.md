@@ -134,12 +134,47 @@ airplane mode off. The first sale syncs and the second goes to CONFLICT.
 - The POS module has its own OkHttp/Retrofit client, so the mock can't intercept TMDB
   calls.
 
+## PaymentSDK (in-house card checkout)
+
+The **PaymentSDK** chip is a real integration of the in-house SDK from `~/AndroidStudioProjects/PaymentSDK`,
+consumed as a **versioned dependency** (`com.paymentsdk:paymentsdk:2.0.0` from GitHub Packages), like a partner team would.
+Interview write-up: `PAYMENT_INTENTS_AND_TOKENS_FAQ.md` in the interview-prep notes (`ii-mobile-android/inter-prep-android-dev/2.0/`).
+
+**Rule: the server decides the amount, the app only pays it.**
+
+**Flow:** Pay → `createDraft` (AWAITING_PAYMENT, "row first, charge second") → `MerchantBackend.createPaymentSession`
+(sends barcodes + quantities, the backend prices them and creates a **payment intent** with its **secret key**)
+→ the checkout destination opens the SDK with `PaymentRequest.forPaymentIntent(clientSecret)` → the SDK reads the
+amount from the server and takes the card → on any result the POS asks `MerchantBackend.paymentStatus(saleId)`.
+
+| Server says | SDK said | POS does |
+|---|---|---|
+| `Paid` | anything | `completePayment` with the **server's** transaction id, logs credits, opens the receipt |
+| `NotPaid` | `Success` | keeps the AWAITING_PAYMENT row, "Payment not confirmed by the server. Check Activity." |
+| `NotPaid` | `Cancelled` / `Failed` | `discardDraft`, keeps the cart, shows the SDK's message |
+
+- **Server price ≠ cart total** → `discardDraft`, "Prices changed, please rescan". Backend unreachable → `discardDraft`.
+- **Keys:** the app holds only the **publishable key** (`PaymentSDKConfig.publishableKey`). The secret key lives in
+  `SandboxMerchantBackend`, which stands in for our backend until there's a real one.
+- **Why not behind `PaymentProcessor`?** That seam is headless (`suspend fun authorize`). PaymentSDK owns its
+  checkout UI, so it plugs in at the screen, like PayPal's approval step.
+- **Process death:** `Success.orderId` identifies the sale, so the result still completes the right row.
+- **Declines / network errors** never reach the POS: the SDK shows them and lets the customer retry with the
+  same idempotency key.
+- **Refunds:** not supported by the SDK yet, so refunding a PaymentSDK sale returns an error.
+- **Setup:** `PaymentSDK.initialize(...)` in `EntertainmentApplication.onCreate()` (Sandbox environment).
+- **Updating the SDK:** in the PaymentSDK repo run `./gradlew :paymentsdk:publishToMavenLocal`, then bump
+  `paymentsdk` in `gradle/libs.versions.toml`.
+
 ## Not built yet (follow-ups)
 
 - A real scanner: CameraX + ML Kit barcode scanning, or a vendor SDK, behind `BarcodeScanner`.
 - A real payment step. Pay currently just records the sale. On a real terminal the card
   is authorized at Pay, which is why a later stock conflict needs a refund, not just a
-  cancel.
+  cancel. (The PaymentSDK method above is the first real one, against the SDK's sandbox.)
+- Refunds for PaymentSDK sales (needs a refund API in the SDK).
+- CI: GitHub Actions can't see `mavenLocal`, so builds there need PaymentSDK published to a
+  real repository (e.g. GitHub Packages) first.
 - A list of all CONFLICT/FAILED sales. Today the chip counts them, but only the
   just-completed sale's receipt shows one.
 - Ship-to-home and manager-override flows.

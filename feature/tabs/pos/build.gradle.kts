@@ -40,6 +40,7 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    implementation(libs.paymentsdk)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.foundation)

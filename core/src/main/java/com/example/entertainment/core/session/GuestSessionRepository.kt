@@ -3,7 +3,7 @@ package com.example.entertainment.core.session
 import com.example.entertainment.core.data.networking.apiCall
 import com.example.entertainment.core.domain.APIFailure
 import com.example.entertainment.core.domain.Result
-import com.example.entertainment.core.domain.TRPError
+import com.example.entertainment.core.domain.AppError
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -22,11 +22,11 @@ class GuestSessionRepository @Inject constructor(
 ) {
 
     /** Rates [movieId] (0.5–10.0) for the current guest session. */
-    suspend fun rateMovie(movieId: Int, value: Double): Result<TmdbStatusDto, TRPError> =
+    suspend fun rateMovie(movieId: Int, value: Double): Result<TmdbStatusDto, AppError> =
         apiCall { api.rateMovie(movieId, RatingRequest(value)) }
 
     /** Movies rated in the current session. TMDB's 404 for "none yet" becomes an empty list. */
-    suspend fun ratedMovies(): Result<List<RatedMovieDto>, TRPError> =
+    suspend fun ratedMovies(): Result<List<RatedMovieDto>, AppError> =
         when (val result = apiCall { api.ratedMovies() }) {
             is Result.Success -> Result.Success(result.data.results)
             is Result.Failure ->

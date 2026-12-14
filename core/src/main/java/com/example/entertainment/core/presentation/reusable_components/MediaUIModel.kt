@@ -17,5 +17,12 @@ data class MediaResults(
     val imageUrl: String,
     val id: Int,
     val ratings: Double,
-    val overview: String? = null
+    val overview: String? = null,
+    val mediaSource: MediaSource
 )
+
+enum class MediaSource {
+    TRENDING,
+    POPULAR,
+    TOPRATED,
+}

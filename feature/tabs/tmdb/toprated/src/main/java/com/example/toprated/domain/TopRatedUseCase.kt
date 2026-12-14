@@ -2,7 +2,7 @@ package com.example.toprated.domain
 
 import com.example.entertainment.core.domain.Resource
 import com.example.entertainment.core.domain.Result
-import com.example.entertainment.core.domain.TRPError
+import com.example.entertainment.core.domain.AppError
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 
@@ -15,7 +15,7 @@ class TopRatedUseCase @Inject constructor(
 
     /* Syncs the given page over the network to keep the cache fresh -- the returned
        page/totalPages tells the caller whether there's another page to load. */
-    suspend fun refresh(page: Int): Result<TopRatedDomainModel, TRPError> =
+    suspend fun refresh(page: Int): Result<TopRatedDomainModel, AppError> =
         topRatedRepo.refreshTopRatedApi(page)
 
     /* Detail-screen lookup by id, independent of the network. */

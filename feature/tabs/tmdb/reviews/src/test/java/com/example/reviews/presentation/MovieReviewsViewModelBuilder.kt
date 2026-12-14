@@ -1,6 +1,8 @@
 package com.example.reviews.presentation
 
+import com.example.entertainment.core.domain.AppError
 import com.example.reviews.domain.GetMovieReviewsUseCase
+import com.example.reviews.domain.aitake.GetAiTakeUseCaseBuilder
 import com.example.reviews.testdata.ReviewsResult
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -9,6 +11,7 @@ import kotlinx.coroutines.CompletableDeferred
 class MovieReviewsViewModelBuilder {
 
     val getMovieReviews = mockk<GetMovieReviewsUseCase>()
+    val aiTake = GetAiTakeUseCaseBuilder()
 
     fun withResult(movieId: Int, result: ReviewsResult) = apply {
         coEvery { getMovieReviews(movieId) } returns result
@@ -25,5 +28,11 @@ class MovieReviewsViewModelBuilder {
         coEvery { getMovieReviews(movieId) } coAnswers { queue.removeFirst().await() }
     }
 
-    fun build() = MovieReviewsViewModel(getMovieReviews)
+    fun withAiReply(vararg chunks: String) = apply { aiTake.withReply(*chunks) }
+
+    fun withAiFailure(error: Throwable) = apply { aiTake.withFailure(error) }
+
+    fun withAiError(error: AppError) = apply { aiTake.withErrorResult(error) }
+
+    fun build() = MovieReviewsViewModel(getMovieReviews, aiTake.build())
 }

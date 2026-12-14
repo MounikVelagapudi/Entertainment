@@ -5,6 +5,7 @@ import com.example.entertainment.MainDispatcherRule
 import com.example.entertainment.core.domain.NetworkError
 import com.example.entertainment.core.domain.Resource
 import com.example.entertainment.core.domain.Result
+import com.example.entertainment.core.presentation.reusable_components.MediaSource
 import com.example.entertainment.core.presentation.reusable_components.events.MediaUiEvents
 import com.example.entertainment.home.omdb.OmDbUiState
 import com.example.entertainment.testdata.aMediaResults
@@ -110,9 +111,9 @@ class HomeViewModelTest {
 
         /* loadAll() never writes omdbUiState. */
         assertEquals(OmDbUiState.Loading, finalState.omdbUiState)
-        assertEquals(MediaSectionUiState.Success(trending.toMediaUiModel()), finalState.tmdbUiState)
-        assertEquals(MediaSectionUiState.Success(popular.toMediaUiModel()), finalState.popularMovieUiState)
-        assertEquals(MediaSectionUiState.Success(topRated.toMediaUiModel()), finalState.topRatedMoviesUiState)
+        assertEquals(MediaSectionUiState.Success(trending.toMediaUiModel(MediaSource.TRENDING)), finalState.tmdbUiState)
+        assertEquals(MediaSectionUiState.Success(popular.toMediaUiModel(MediaSource.POPULAR)), finalState.popularMovieUiState)
+        assertEquals(MediaSectionUiState.Success(topRated.toMediaUiModel(MediaSource.TOPRATED)), finalState.topRatedMoviesUiState)
     }
 
     @Test
@@ -127,7 +128,7 @@ class HomeViewModelTest {
 
         val finalState = settledStateAfterLoadAll(viewModel)
 
-        assertEquals(MediaSectionUiState.Success(topRated.toMediaUiModel()), finalState.topRatedMoviesUiState)
+        assertEquals(MediaSectionUiState.Success(topRated.toMediaUiModel(MediaSource.TOPRATED)), finalState.topRatedMoviesUiState)
     }
 
     @Test

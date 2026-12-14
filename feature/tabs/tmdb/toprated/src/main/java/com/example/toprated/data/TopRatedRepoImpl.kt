@@ -7,7 +7,7 @@ import com.example.entertainment.core.data.local.toprated.TopRatedMovieEntity
 import com.example.entertainment.core.data.networking.mappedApiCall
 import com.example.entertainment.core.domain.Resource
 import com.example.entertainment.core.domain.Result
-import com.example.entertainment.core.domain.TRPError
+import com.example.entertainment.core.domain.AppError
 import com.example.entertainment.core.di.IoDispatcher
 import com.example.entertainment.core.home.HomeScreenApi
 import com.example.toprated.domain.TopRatedDomainModel
@@ -53,7 +53,7 @@ class TopRatedRepoImpl @Inject constructor(
             }
         }
 
-    override suspend fun refreshTopRatedApi(page: Int): Result<TopRatedDomainModel, TRPError> {
+    override suspend fun refreshTopRatedApi(page: Int): Result<TopRatedDomainModel, AppError> {
         val result = mappedApiCall(
             mapper = topRatedDataMapper,
             execute = { homeScreenApi.getTopRatedMovie(page = page) }

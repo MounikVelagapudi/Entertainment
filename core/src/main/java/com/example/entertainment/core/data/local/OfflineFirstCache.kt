@@ -4,7 +4,7 @@ import android.database.sqlite.SQLiteDatabaseCorruptException
 import android.database.sqlite.SQLiteException
 import android.util.Log
 import com.example.entertainment.core.domain.Resource
-import com.example.entertainment.core.domain.TRPError
+import com.example.entertainment.core.domain.AppError
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,7 +43,7 @@ class OfflineFirstCache<Entity, Domain>(
     private val ramBackupBuffer = MutableStateFlow<List<Domain>>(emptyList())
 
     /* Set by the repo on a failed network call; persist() clears it on any successful write. */
-    val lastError = MutableStateFlow<TRPError?>(null)
+    val lastError = MutableStateFlow<AppError?>(null)
 
     fun observe(): Flow<Resource<List<Domain>>> =
         storageHealthMonitor.compromised

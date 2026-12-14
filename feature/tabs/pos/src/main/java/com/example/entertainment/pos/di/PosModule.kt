@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.example.entertainment.pos.data.OfflineFirstPosRepository
 import com.example.entertainment.pos.data.network.AndroidNetworkMonitor
+import com.example.entertainment.pos.data.payment.SandboxMerchantBackend
 import com.example.entertainment.pos.data.payment.SimulatedPaymentProcessor
 import com.example.entertainment.pos.data.local.PosDatabase
 import com.example.entertainment.pos.data.local.TransactionDao
@@ -11,6 +12,7 @@ import com.example.entertainment.pos.data.remote.MockPosInterceptor
 import com.example.entertainment.pos.data.remote.PosApi
 import com.example.entertainment.pos.data.scanner.SimulatedBarcodeScanner
 import com.example.entertainment.pos.domain.BarcodeScanner
+import com.example.entertainment.pos.domain.MerchantBackend
 import com.example.entertainment.pos.domain.NetworkMonitor
 import com.example.entertainment.pos.domain.PaymentProcessor
 import com.example.entertainment.pos.domain.PosRepository
@@ -40,6 +42,9 @@ abstract class PosBindings {
 
     @Binds
     abstract fun bindPaymentProcessor(impl: SimulatedPaymentProcessor): PaymentProcessor
+
+    @Binds
+    abstract fun bindMerchantBackend(impl: SandboxMerchantBackend): MerchantBackend
 
     @Binds
     abstract fun bindNetworkMonitor(impl: AndroidNetworkMonitor): NetworkMonitor

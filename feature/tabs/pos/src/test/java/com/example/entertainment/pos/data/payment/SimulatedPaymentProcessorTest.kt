@@ -176,6 +176,14 @@ class SimulatedPaymentProcessorTest {
     }
 
     @Test
+    fun `given a payment sdk sale when refunding then it errors without touching the api`() = runTest {
+        val result = given.build().refund(PaymentMethod.PAYMENT_SDK, "txn_1", 1798, "k:refund")
+
+        assertEquals(RefundResult.Error("PaymentSDK doesn't support refunds yet"), result)
+        assertTrue(sentRequests.isEmpty())
+    }
+
+    @Test
     fun `given refund network or http failures then they map to errors`() = runTest {
         val processor = given.withIoFailure().build()
         assertEquals(RefundResult.Error("Network error, try again"), processor.refund(PaymentMethod.PAYPAL, "PAYID-1", 100, "k"))

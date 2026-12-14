@@ -8,7 +8,7 @@ import com.example.entertainment.core.data.local.toprated.TopRatedMovieEntity
 import com.example.entertainment.core.data.networking.mappedApiCall
 import com.example.entertainment.core.domain.Resource
 import com.example.entertainment.core.domain.Result
-import com.example.entertainment.core.domain.TRPError
+import com.example.entertainment.core.domain.AppError
 import com.example.entertainment.core.di.IoDispatcher
 import com.example.entertainment.core.home.HomeScreenApi
 import com.example.popular.domain.PopularMovie
@@ -37,7 +37,7 @@ class PopularMoviesRepoImpl @Inject constructor(
         domainId = { it.id },
     )
 
-    override  fun observePopularMovies(): Flow<Resource<PopularMoviesDomainModel>> =
+    override fun observePopularMovies(): Flow<Resource<PopularMoviesDomainModel>> =
         cache.observe().map { resource ->
             when (resource) {
                 is Resource.Loading -> Resource.Loading
@@ -54,7 +54,7 @@ class PopularMoviesRepoImpl @Inject constructor(
             }
         }
 
-    override suspend fun refreshPopularMovies(page: Int): Result<PopularMoviesDomainModel, TRPError> {
+    override suspend fun refreshPopularMovies(page: Int): Result<PopularMoviesDomainModel, AppError> {
         val result = mappedApiCall(
             mapper = popularMovieDataMapper,
             execute = { homeScreenApi.getPopularMovies(page = page) }
@@ -79,7 +79,6 @@ class PopularMoviesRepoImpl @Inject constructor(
     }
 
 
-    override suspend fun getById(id: Int): PopularMovie {
-        TODO("Not yet implemented")
-    }
+    override suspend fun getById(id: Int) = cache.getById(id)
+
 }

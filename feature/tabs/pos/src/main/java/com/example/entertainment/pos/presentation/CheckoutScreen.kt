@@ -146,6 +146,7 @@ private fun methodHint(state: PosUiState): String = when {
         PaymentMethod.CARD_TERMINAL -> "Card-present (Stripe Terminal style). Works offline."
         PaymentMethod.STRIPE_ONLINE -> "Card-not-present (Stripe PaymentSheet style)."
         PaymentMethod.PAYPAL -> "Buyer approves in PayPal, then we capture."
+        PaymentMethod.PAYMENT_SDK -> "Opens PaymentSDK's secure checkout. Card details never touch the POS."
     }
 }
 

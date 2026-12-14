@@ -9,7 +9,7 @@ import com.example.entertainment.core.domain.NetworkError
 import com.example.entertainment.core.domain.NetworkFailure
 import com.example.entertainment.core.domain.Result
 import com.example.entertainment.core.domain.RootNetworkError
-import com.example.entertainment.core.domain.TRPError
+import com.example.entertainment.core.domain.AppError
 import com.example.entertainment.core.domain.map
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -40,7 +40,7 @@ suspend inline fun <reified T, R> mappedApiCall(
     networkDispatcher: CoroutineDispatcher = Dispatchers.IO,
     mapper: Mapper<T, R>,
     crossinline execute: suspend () -> Response<T>
-): Result<R, TRPError> {
+): Result<R, AppError> {
     return safeCall(networkDispatcher) {
         execute.invoke()
     }.map {
@@ -51,8 +51,8 @@ suspend inline fun <reified T, R> mappedApiCall(
 suspend inline fun <reified T, R> mappedSDKCall(
     networkDispatcher: CoroutineDispatcher = Dispatchers.IO,
     mapper: Mapper<T, R>,
-    crossinline execute: suspend () -> Result<T, TRPError>
-): Result<R, TRPError> {
+    crossinline execute: suspend () -> Result<T, AppError>
+): Result<R, AppError> {
     return withContext(networkDispatcher) {
         execute.invoke().map {
             mapper.map(it)
@@ -61,7 +61,7 @@ suspend inline fun <reified T, R> mappedSDKCall(
 }
 
 /**
- * Maps a throwable to the appropriate TRP Result type.
+ * Maps a throwable to the appropriate Result type.
  *
  * This is the single source of truth for exception-to-result mapping,
  * ensuring consistent error handling across all network call wrappers.
@@ -230,7 +230,7 @@ inline fun <reified T> parseErrorResponse(response: Response<T>): ErrorResponse?
 suspend inline fun <reified T> apiCall(
     networkDispatcher: CoroutineDispatcher = Dispatchers.IO,
     crossinline execute: suspend () -> Response<T>
-): Result<T, TRPError> {
+): Result<T, AppError> {
     return when (val result = safeCall(networkDispatcher, execute)) {
         is Result.Success -> Result.Success(result.data)
         is Result.Error -> Result.Failure(result.error)

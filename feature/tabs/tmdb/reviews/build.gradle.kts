@@ -47,10 +47,12 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":core:ai"))
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.navigation.compose)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

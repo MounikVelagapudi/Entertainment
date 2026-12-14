@@ -4,11 +4,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.work.WorkManager
 import com.example.entertainment.core.domain.Resource
 import com.example.entertainment.core.domain.Result
-import com.example.entertainment.core.domain.TRPError
+import com.example.entertainment.core.domain.AppError
 import com.example.entertainment.testdata.aPopularPage
 import com.example.entertainment.testdata.aTopRatedPage
 import com.example.entertainment.testdata.aTrendingPage
-import com.example.popular.domain.GetPopularMovieUseCase
+import com.example.popular.domain.PopularMovieUseCase
 import com.example.popular.domain.PopularMoviesDomainModel
 import com.example.presentation.presentation.HomeViewModel
 import com.example.toprated.domain.TopRatedDomainModel
@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class HomeViewModelBuilder {
 
     val trendingUseCase = mockk<TrendingUseCase>()
-    val popularMovieUseCase = mockk<GetPopularMovieUseCase>()
+    val popularMovieUseCase = mockk<PopularMovieUseCase>()
     val topRatedUseCase = mockk<TopRatedUseCase>()
 
     /* Relaxed: init{} schedules periodic sync, which these tests don't care about. */
@@ -44,7 +44,7 @@ class HomeViewModelBuilder {
         every { trendingUseCase.observe() } returns MutableStateFlow(resource)
     }
 
-    fun withTrendingRefresh(result: Result<TrendingMoviesDomainModel, TRPError>) = apply {
+    fun withTrendingRefresh(result: Result<TrendingMoviesDomainModel, AppError>) = apply {
         coEvery { trendingUseCase.refresh() } returns result
     }
 
@@ -52,7 +52,7 @@ class HomeViewModelBuilder {
         every { popularMovieUseCase.observe() } returns MutableStateFlow(resource)
     }
 
-    fun withPopularRefresh(result: Result<PopularMoviesDomainModel, TRPError>) = apply {
+    fun withPopularRefresh(result: Result<PopularMoviesDomainModel, AppError>) = apply {
         coEvery { popularMovieUseCase.refresh(any()) } returns result
     }
 
@@ -60,7 +60,7 @@ class HomeViewModelBuilder {
         every { topRatedUseCase.observe() } returns MutableStateFlow(resource)
     }
 
-    fun withTopRatedRefresh(result: Result<TopRatedDomainModel, TRPError>) = apply {
+    fun withTopRatedRefresh(result: Result<TopRatedDomainModel, AppError>) = apply {
         coEvery { topRatedUseCase.refresh(any()) } returns result
     }
 

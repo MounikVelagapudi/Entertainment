@@ -35,6 +35,8 @@ enum class PaymentMethod(val label: String, val requiresNetwork: Boolean) {
     /* Stripe PaymentSheet-style card-not-present. */
     STRIPE_ONLINE("Stripe online", requiresNetwork = true),
     PAYPAL("PayPal", requiresNetwork = true),
+    /* In-house PaymentSDK: card entry happens in the SDK's own screen, never in the POS. */
+    PAYMENT_SDK("PaymentSDK", requiresNetwork = true),
 }
 
 enum class PaymentStatus { NONE, APPROVED, STORED_OFFLINE, DECLINED, REFUNDED }

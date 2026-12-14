@@ -1,3 +1,5 @@
+package com.example.presentation.presentation
+
 import android.widget.Space
 import com.example.presentation.presentation.HomeViewModel
 import com.example.presentation.presentation.MediaSectionUiState
@@ -37,6 +39,7 @@ import com.example.entertainment.core.presentation.reusable_components.events.Se
 import com.example.entertainment.core.presentation.reusable_components.ui.MediaCardComponentUI
 import com.example.entertainment.core.presentation.reusable_components.ui.MediaDetailBottomSheetContent
 import com.example.entertainment.core.presentation.reusable_components.MediaResults
+import com.example.entertainment.core.presentation.reusable_components.MediaSource
 import com.example.entertainment.ui.components.GenericBottomSheet
 import com.example.entertainment.core.presentation.reusable_components.preview.PreviewConstants
 import com.example.entertainment.core.presentation.reusable_components.performance.ComposePerformanceMonitor
@@ -47,11 +50,11 @@ import com.example.presentation.presentation.performance.TrackScreenPerformanceT
 fun HomeScreenContent(
     modifier: Modifier = Modifier,
     homeViewModel: HomeViewModel = hiltViewModel(),
-    onNavigateToDetailScreen: (MediaResults) -> Unit,
+    onNavigateToDetailScreen: (Int, MediaSource) -> Unit,
 ) {
     val onEvent: (MediaUiEvents) -> Unit = { event ->
         when (event) {
-            is MediaUiEvents.OnTapOfMovieCard -> onNavigateToDetailScreen(event.media)
+            is MediaUiEvents.OnTapOfMovieCard -> onNavigateToDetailScreen(event.media.id, event.media.mediaSource)
             else -> homeViewModel.onEvent(event)
         }
     }
@@ -111,7 +114,7 @@ fun HomeScreenContent(
         MediaSectionScreen(
             title = "Trending this week",
             state = combinedUiState.tmdbUiState,
-            isTappable = false,
+            isTappable = true,
             onEvent = onEvent,
             onScrollToEnd = { onEvent(MediaUiEvents.OnScrolledToEnd(Section.TRENDING)) }
         )
@@ -127,7 +130,7 @@ fun HomeScreenContent(
         MediaSectionScreen(
             title = "Top Rated",
             state = combinedUiState.topRatedMoviesUiState,
-            isTappable = false,
+            isTappable = true,
             onEvent = onEvent,
             onScrollToEnd = { onEvent(MediaUiEvents.OnScrolledToEnd(Section.TOP_RATED)) }
         )
